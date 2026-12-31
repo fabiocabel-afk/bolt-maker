@@ -1,0 +1,84 @@
+// Cenários de apresentação: bancada + luz. Tudo calculado, sem fotos de ambiente.
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { build } from './mats.js';
+export const BENCH = {
+  infinito: { n: 'Fundo infinito', desc: 'Liso, na cor que você quiser', l: 'claro' }, mclara: { n: 'Madeira clara', desc: 'Mesa de casa, louça, decoração', l: 'janela', m: { m: 'carvalho', c: '#cfa878', b: 42 }, r: .1 },
+  mescura: { n: 'Madeira escura', desc: 'Escrivaninha, eletrônicos', l: 'tarde', m: { m: 'nogueira', c: '#6e4830', b: 55, ac: 'ver' }, r: .1 }, marmore: { n: 'Mármore', desc: 'Pia, cozinha, cosméticos', l: 'claro', m: { m: 'marmoreb', c: '#eceae6', b: 90 }, r: .16 },
+  almox: { n: 'Almoxarifado', desc: 'Chapa de aço com marcas de uso', l: 'galpao', m: { m: 'chapa', c: '#9aa0a5', b: 58 }, r: .05 }, concreto: { n: 'Concreto', desc: 'Visual industrial', l: 'escuro', m: { m: 'concreto', c: '#a3a19c', b: 25 }, r: .03 }
+};
+// k = força da luz principal; e = luz do ambiente; az = giro (0 = de frente, 90 = direita); el = altura; t = frio/quente; s = maciez da sombra
+export const LIGHT = {
+  claro: { n: 'Estúdio claro', desc: 'Limpo, sombra suave', k: 1.15, e: .8, az: -35, el: 58, t: 0, s: 75, x: 1, sw: ['#ffffff', '#cfcad6'] }, escuro: { n: 'Estúdio escuro', desc: 'Contorno iluminado, destaca metal', k: 1.9, e: 1.05, az: 145, el: 38, t: 0, s: 45, x: .028, dk: 1, sw: ['#e8e6ee', '#141318'] },
+  janela: { n: 'Janela de dia', desc: 'Luz natural vinda do lado', k: 2.4, e: 1.15, az: -72, el: 36, t: 0, s: 60, x: .8, sw: ['#f4f8ff', '#a89d8d'] }, tarde: { n: 'Fim de tarde', desc: 'Dourada, sombra longa', k: 4.2, e: 1.5, az: -105, el: 19, t: 0, s: 25, x: .55, sw: ['#ffc27a', '#6b4a4a'], c: '#ffb870' },
+  galpao: { n: 'Galpão', desc: 'Luminárias frias de cima', k: 1.7, e: 1.45, az: 15, el: 76, t: 0, s: 55, x: .45, sw: ['#e6f3ff', '#4c565c'], c: '#e8f3ff' }, noite: { n: 'Noite', desc: 'Quase apagado, para neon e LED', k: 1.5, e: 2.4, az: 60, el: 50, t: 0, s: 60, x: .05, dk: 1, sw: ['#6f86c9', '#0b0d16'], c: '#9db4ff' }
+};
+export const defs = l => ({ i: 100, az: LIGHT[l].az, el: LIGHT[l].el, t: 0, s: LIGHT[l].s, d: 30 });
+const rad = Math.PI / 180, C = THREE.Color;
+export const tint = t => new C(1, 1, 1).lerp(t > 0 ? new C(1, .72, .42) : new C(.52, .74, 1), Math.abs(t) / 100);
+export const dirOf = (az, el) => new THREE.Vector3(Math.sin(az * rad) * Math.cos(el * rad), -Math.cos(az * rad) * Math.cos(el * rad), Math.sin(el * rad));
+/** Sala vista só pelos reflexos e pelo fundo desfocado. */
+export function room(l, t) {
+  const s = new THREE.Scene(), T = tint(t), L = LIGHT[l], col = (c, i) => new C(c).multiplyScalar(i).multiply(T), put = (g, c, i, x, y, z) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col(c, i), side: 2, toneMapped: false })); m.position.set(x, y, z); m.lookAt(0, 0, z * .2); s.add(m); return m; };
+  const pol = (az, r, z) => [Math.sin(az * rad) * r, -Math.cos(az * rad) * r, z], add = (w, h, az, r, z, i, c = '#fff') => put(new THREE.PlaneGeometry(w, h), c, i, ...pol(az, r, z)), dot = (r0, az, r, z, i, c) => put(new THREE.CircleGeometry(r0, 20), c, i, ...pol(az, r, z)), top = (w, h, x, y, z, i, c = '#fff') => { const m = put(new THREE.PlaneGeometry(w, h), c, i, x, y, z); m.rotation.set(0, 0, 0); };
+  const sky = (stops) => { const g = new THREE.SphereGeometry(40, 48, 48), p = g.attributes.position, a = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const h = p.getY(i) / 40; let k = 0; while (k < stops.length - 2 && h > stops[k + 1][0]) k++; const [h0, c0, i0] = stops[k], [h1, c1, i1] = stops[k + 1], u = Math.min(1, Math.max(0, (h - h0) / (h1 - h0))); col(c0, i0).lerp(col(c1, i1), u * u * (3 - 2 * u)).toArray(a, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.rotateX(Math.PI / 2); s.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: 1, toneMapped: false }))); };
+  let q = 11; const rnd = () => (q = q * 16807 % 2147483647) / 2147483647;
+  if (l === 'claro') { sky([[-1, '#c9c4bf', .75], [-.05, '#dedad6', .9], [.1, '#f3f1ee', 1.05], [1, '#ffffff', 1.1]]); top(16, 12, -2, -4, 15, 8); add(6, 16, -70, 15, 4, 6, '#fff8ef'); add(4, 16, 80, 16, 4, 4, '#eef4ff'); add(14, 5, 180, 18, 11, 3); add(60, 26, 180, 34, -9, .92, '#f1efec'); add(7, 20, 163, 32, -7, .75, '#d9d3ca'); add(9, 12, 199, 32, -10, .72, '#cfd6d8'); add(3, 20, 130, 17, 3, .15); add(3, 20, -130, 17, 3, .15); }
+  if (l === 'escuro') { sky([[-1, '#0c0b0f', .6], [0, '#1b1a21', .9], [.35, '#141318', .8], [1, '#0e0d12', .8]]); add(3.4, 20, 128, 14, 6, 12); add(3.4, 20, -128, 14, 6, 9, '#e9efff'); top(12, 4, 0, 5, 14, 6); add(1.6, 14, -62, 16, 4, 3.4); add(9, 6, 20, 18, 12, .9); add(14, 2, 0, 20, 3, .28); dot(13, 180, 33, -9, .2, '#8d86a8'); dot(8, 180, 32, -9, .32, '#a49cc4'); }
+  if (l === 'janela') { sky([[-1, '#6f6253', .45], [-.04, '#8a7c6b', .55], [.06, '#c9c0b3', .7], [1, '#e9e4db', .75]]); for (const a of [-1, 1]) for (const z of [2.6, 8.2, 13.6]) add(4.6, 4.9, L.az + a * 9.5, 16, z, 15, z > 5 ? '#eaf3ff' : '#f4fbf0'); add(3, 19, L.az + 27, 15.6, 7, 1.3, '#f3efe8'); add(3, 19, L.az - 27, 15.6, 7, 1.3, '#f3efe8'); add(64, 15, 180, 33, -15, .5, '#a08465'); add(11, 17, 196, 30, -3, 1.7, '#eef4f6'); add(1, 17, 196, 29.8, -3, .7, '#d8d0c4'); for (let k = 0; k < 26; k++) dot(1.1 + rnd() * 1.3, 156 + rnd() * 17, 28, -11 + rnd() * 15, .2 + rnd() * .3, ['#4f7a45', '#6b9455', '#3c5f3a'][k % 3]); add(4, 5, 164.5, 27.5, -14, .5, '#b5683f'); add(13, 8, 218, 29, -10, .4, '#7d5638'); add(13, 8, 136, 29, -11, .5, '#c7b89f'); add(3, 5, 178, 29, -7, .75, '#e6b86a'); add(8, 10, 88, 24, 6, .9, '#e8ddcc'); }
+  if (l === 'tarde') { sky([[-1, '#3a2a22', .4], [-.06, '#5b4030', .5], [.02, '#ff9c55', 1.15], [.14, '#ffc48a', 1.0], [.4, '#a48aa0', .6], [1, '#8390b8', .7]]); dot(2.1, L.az, 30, Math.tan(L.el * rad) * 30, 90, '#ffd9a0'); dot(7, L.az, 32, Math.tan(L.el * rad) * 32, 5, '#ffb36b'); add(90, 13, 180, 36, -3, .8, '#ff9a55'); add(90, 5, 180, 35.5, 3, .95, '#ffc083'); for (let a = 100; a < 262; a += 7) add(3 + rnd() * 2.4, 9 + rnd() * 9, a, 34, -13 + rnd() * 3, .3 + rnd() * .16, ['#5b3f4c', '#4a3444', '#6b4648'][a % 3]); for (let k = 0; k < 30; k++) dot(.3 + rnd() * .3, 100 + rnd() * 160, 32, -14 + rnd() * 9, 1.6 + rnd() * 2, '#ffc070'); }
+  if (l === 'galpao') { sky([[-1, '#3f4346', .45], [-.05, '#565b5e', .5], [.08, '#69727a', .55], [1, '#4b5258', .5]]); for (const x of [-9, 0, 9]) for (const y of [-9, 3, 15]) top(2.1, 9, x, y, 15, 13, '#eaf5ff'); const cs = ['#c4622d', '#2f5f93', '#b89b4a', '#6d747a', '#8a3b33', '#7d6a55', '#3f6d5c']; for (const z of [-17, -11.8, -6.6, -1.5, 3.5]) { for (let a = 82; a < 282; a += 9) if (rnd() > .14) add(3 + rnd() * 1.3, 2.6 + rnd() * 1.2, a, 30, z + 1.4, .5 + rnd() * .3, cs[rnd() * cs.length | 0]); for (let a = 80; a < 286; a += 20) add(11, .5, a, 29, z - .6, .35, '#d8702a'); } }
+  if (l === 'noite') { sky([[-1, '#06070c', .6], [-.02, '#0f1322', .8], [.2, '#141b33', .8], [1, '#0a0d18', .8]]); const cs = ['#ffb56b', '#ffd9a0', '#ff6fae', '#6fa8ff', '#8fe3ff', '#ffa14d']; for (let k = 0; k < 90; k++) dot(.35 + rnd() * .75, 95 + rnd() * 170, 31, -17 + rnd() * 24, 1 + rnd() * 3, cs[rnd() * cs.length | 0]); add(5, 9, 62, 16, 9, 2.4, '#8fa8ff'); }
+  return s;
+}
+/** Prato redondo com borda arredondada; topo em z = 0. */
+function disc(R, t) { const e = Math.min(t * .22, R * .1), p = [new THREE.Vector2(0, -t)], N = 6; for (let i = 0; i <= N; i++) { const a = i / N * Math.PI / 2; p.push(new THREE.Vector2(R - e + Math.sin(a) * e, -t + e - Math.cos(a) * e)); } for (let i = 0; i <= N; i++) { const a = i / N * Math.PI / 2; p.push(new THREE.Vector2(R - e + Math.cos(a) * e, -e + Math.sin(a) * e)); } p.push(new THREE.Vector2(0, 0)); const g = new THREE.LatheGeometry(p, 128).rotateX(Math.PI / 2), P = g.attributes.position; for (let i = 0; i < P.count; i++) if (Math.abs(P.getZ(i)) < t * 1e-5) P.setZ(i, 0); return g; }
+export function makeCena(R, scene) {
+  const pm = new THREE.PMREMGenerator(R); let env = null, ek = '', slab = null, sk = '', gk = '', cur = null; const ct = contact(R); scene.add(ct.plane, ct.foot);
+  return {
+    get on() { return cur; },
+    /** Devolve os números da luz já ajustados; null desliga o cenário. */
+    set(c) {
+      cur = c; if (!c) { if (slab) slab.visible = false; ct.plane.visible = ct.foot.visible = false; return null; } const L = LIGHT[c.l], k = c.l + '|' + Math.round(c.t);
+      if (k !== ek) { const s = room(c.l, c.t), old = env; env = pm.fromScene(s, .012, .1, 100); s.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); old?.dispose(); ek = k; }
+      const i = c.i / 100, B = BENCH[c.b], col = new C(c.cor || '#f1eff4'), key = new C(L.c || '#ffffff').multiply(tint(c.t));
+      const bg = B.m && !this.base ? null : col.clone().multiplyScalar(Math.min(1.05, L.x * (.35 + .65 * i))).multiply(new C(1, 1, 1).lerp(tint(c.t), .5));
+      return { env: env.texture, bg, blur: .02 + c.d / 100 * .5, rot: (c.az - L.az) * rad, dir: dirOf(c.az, c.el), key, ki: L.k * i, ei: L.e * i, soft: 1 + c.s / 100 * 13, dark: !!L.dk || i < .3, base: this.base, sh: B.m ? .5 : .16 + .2 * (1 - L.x) };
+    },
+    /** Bancada com o centro no zero e o tampo na altura zero. Automática: cresce até caber tudo; fixa (cur.fx): medidas digitadas. c = centro das peças, z = altura do tampo, r = raio do conjunto, half = alcance das peças a partir do zero em x/y, rad2 = o mesmo, visto de cima. Devolve meia diagonal e espessura. */
+    place(c, z, r, half, rad2) {
+      const B = BENCH[cur.b], base = this.base, fo = cur.fo || 'mesa', fx = B.m && cur.fx, q = fx ? Math.max(cur.lx / 8, (fo === 'circ' ? cur.lx : cur.ly) / 5.2) : Math.pow(1.3, Math.ceil(Math.log(base ? r : Math.max(r, half[0] * .3, half[1] * .46)) / Math.log(1.3) - .15)), mg = r * (cur.mg ?? 20) / 100, t = fx ? cur.es : r * (.03 + (cur.al ?? 15) / 100 * .8), O = new THREE.Vector3();
+      const d = fx ? [cur.lx, fo === 'circ' ? cur.lx : cur.ly, t] : !base ? [q * 8, q * 5.2, q * .42] : fo === 'circ' ? [2 * (rad2 + mg), 2 * (rad2 + mg), t] : [2 * (half[0] + mg), 2 * (half[1] + mg), t];
+      if (B.m) {
+        const k = fo + d.map(x => x.toFixed(3)), mk = [cur.b, q.toFixed(3), fo, d[0] >= d[1]].join('|'); if (!slab) { slab = new THREE.Mesh(); slab.receiveShadow = true; slab.raycast = () => {}; scene.add(slab); }
+        if (mk !== sk) { slab.material.dispose(); slab.material = build({ ...B.m, s: 23, e: 100 * Math.min(14, Math.max(.03, Math.pow(q / 75, .75) * .7)) }, d[2], fo === 'circ' ? [d[0], d[0] * .9, t] : d); sk = mk; }
+        if (k !== gk) { slab.geometry.dispose(); const g = fo === 'circ' ? disc(d[0] / 2, t) : new RoundedBoxGeometry(...d, 4, base ? Math.min(t * .22, d[0] * .1, d[1] * .1) : Math.min(d[2] * .49, d[0] * .1, d[1] * .1, d[2] * B.r)).translate(0, 0, -d[2] / 2); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); slab.geometry = g; gk = k; }
+        slab.castShadow = base; slab.position.set(0, 0, z - r * .0006);
+      }
+      if (slab) slab.visible = !!B.m; ct.move(c, z, r); ct.shape(base ? [d[0] / 2, d[1] / 2, fo === 'circ' ? 1 : 0] : null, O, z - t, r); this.dim = B.m ? d : null;
+      return base ? { t, h: Math.hypot(d[0], d[1]) / 2, box: [d[0] / 2, d[1] / 2], gr: !!fx && Math.hypot(d[0], d[1]) / 2 > r * 3 } : null;
+    },
+    get base() { return !!cur && !!BENCH[cur.b].m && !!cur.fo && cur.fo !== 'mesa'; },
+    contact: (world, sh) => ct.draw(world, sh), get slab() { return slab?.visible ? slab : null; }, show(v) { if (slab) slab.visible = v && !!cur && !!BENCH[cur.b].m; }, get bench() { return !!cur && !!BENCH[cur.b].m; }
+  };
+}
+/** Sombra de contato: o escurinho onde a peça encosta na mesa. Sem ela, tudo parece flutuar. */
+function contact(R) {
+  const N = 320, o = { type: THREE.HalfFloatType }, a = new THREE.WebGLRenderTarget(N, N, o), b = new THREE.WebGLRenderTarget(N, N, { ...o, depthBuffer: false }), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), M = new THREE.Matrix4();
+  const dm = new THREE.ShaderMaterial({ uniforms: { uZ: { value: 0 }, uH: { value: 1 } }, vertexShader: 'varying float vZ; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vZ = w.z; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'varying float vZ; uniform float uZ, uH; void main(){ float h = clamp((vZ - uZ) / uH, 0., 1.); gl_FragColor = vec4(vec3(pow(1. - h, 2.2)), 1.); }', side: 2 }), none = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  const bm = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, d: { value: new THREE.Vector2() } }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'varying vec2 vU; uniform sampler2D t; uniform vec2 d; void main(){ float s = 0., w = 0.; for (int i = -6; i <= 6; i++) { float k = exp(-float(i * i) / 14.); s += texture2D(t, vU + d * float(i)).r * k; w += k; } gl_FragColor = vec4(vec3(s / w), 1.); }', depthTest: false, depthWrite: false }), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), bm); quad.frustumCulled = false; const qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const pl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: { t: { value: a.texture }, uM: { value: M }, uS: { value: .5 }, uB: { value: new THREE.Vector3(1e9, 1e9, 0) }, uC: { value: new THREE.Vector2() } }, vertexShader: 'varying vec2 vU; varying vec2 vW; uniform vec2 uC; uniform mat4 uM; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xy - uC; vec4 c = uM * w; vU = c.xy * .5 + .5; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'varying vec2 vU; varying vec2 vW; uniform vec3 uB; uniform sampler2D t; uniform float uS; void main(){ if (uB.z > .5 ? length(vW) > uB.x : any(greaterThan(abs(vW), uB.xy))) discard; gl_FragColor = vec4(0., 0., 0., texture2D(t, vU).r * uS); }', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); pl.raycast = () => {}; pl.visible = false; pl.renderOrder = 1; let h = 0;
+  const ft = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: { uB: { value: new THREE.Vector3() }, uR: { value: 1 }, uS: { value: .5 } }, vertexShader: 'varying vec2 vP; void main(){ vP = (modelMatrix * vec4(position.xy, 0., 0.)).xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 vP; uniform vec3 uB; uniform float uR, uS; void main(){ vec2 q = abs(vP) - uB.xy; float d = uB.z > .5 ? length(vP) - uB.x : length(max(q, 0.)) + min(max(q.x, q.y), 0.); float k = clamp(1. - d / uR, 0., 1.); gl_FragColor = vec4(0., 0., 0., k * k * k * uS); }', transparent: true, depthWrite: false })); ft.raycast = () => {}; ft.visible = false; ft.renderOrder = 1;
+  return {
+    plane: pl, foot: ft,
+    shape(b, c, z, r) { const u = pl.material.uniforms; u.uC.value.set(c.x, c.y); ft.visible = !!b; if (!b) return u.uB.value.set(1e9, 1e9, 0); u.uB.value.set(...b); const f = ft.material.uniforms, w = r * .22; f.uB.value.set(...b); f.uR.value = w; ft.position.set(c.x, c.y, z + r * .0004); ft.scale.set((b[0] + w) * 2, (b[1] + w) * 2, 1); },
+    move(c, z, r) { const w = r * 1.9; cam.left = cam.bottom = -w; cam.right = cam.top = w; cam.near = 0; cam.far = r * 3; cam.position.set(c.x, c.y, z - r * .01); cam.up.set(0, 1, 0); cam.lookAt(c.x, c.y, z + 10); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); pl.position.set(c.x, c.y, z + r * .0004); pl.scale.set(w * 2, w * 2, 1); dm.uniforms.uZ.value = z; dm.uniforms.uH.value = h = r * .3; },
+    draw(world, sh) {
+      pl.visible = true; pl.material.uniforms.uS.value = sh; if (!h) return; const old = [], ac = R.autoClear, su = R.shadowMap.autoUpdate, tm = R.toneMapping, cc = R.getClearColor(new C()), ca = R.getClearAlpha();
+      world.children.forEach(x => { if (!x.visible) return; old.push([x, x.material]); x.material = x.userData.img || x.material.every?.(m => m.transmission || m.userData.glow) ? none : dm; });
+      try { R.shadowMap.autoUpdate = false; R.toneMapping = THREE.NoToneMapping; R.autoClear = true; R.setClearColor(0, 1); R.setRenderTarget(a); R.render(world, cam); const go = (f, t, x, y) => { bm.uniforms.t.value = f.texture; bm.uniforms.d.value.set(x / N, y / N); R.setRenderTarget(t); R.render(quad, qc); }; for (const k of [1, 1.6]) { go(a, b, k, 0); go(b, a, 0, k); } }
+      finally { old.forEach(([x, m]) => { x.material = m; }); R.setRenderTarget(null); R.autoClear = ac; R.shadowMap.autoUpdate = su; R.toneMapping = tm; R.setClearColor(cc, ca); }
+    }
+  };
+}
+export const benchMat = b => BENCH[b].m && { ...BENCH[b].m, s: 5 };

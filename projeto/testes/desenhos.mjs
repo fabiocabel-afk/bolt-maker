@@ -1,0 +1,2 @@
+// Gera o desenho com medidas de cada modelo em /tmp/des, para conferir a olho.
+import{page,errs,fim}from'./h.mjs';import fs from'fs';const d=await page();fs.mkdirSync('/tmp/des',{recursive:true});const L=await d.evaluate(()=>Object.keys(__app.P.MOD));let i=10;for(const m of L){const u=await d.evaluate(m=>{const a=__app,n=a.nova(m);a.q=n;return a.desenho(n).toDataURL('image/jpeg',.8)},m);fs.writeFileSync(`/tmp/des/${i++}-${m}.jpg`,Buffer.from(u.split(',')[1],'base64'))}console.log(L.length,'desenhos',errs);await fim();

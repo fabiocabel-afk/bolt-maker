@@ -1,0 +1,17 @@
+{
+  "name": "bolt-maker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "testes": "bash testes/tudo.sh"
+  },
+  "dependencies": {
+    "manifold-3d": "4.0.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "puppeteer-core": "26.3.0"
+  }
+}

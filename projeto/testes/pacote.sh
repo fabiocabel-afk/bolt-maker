@@ -1,0 +1,2 @@
+# Monta ../bolt-maker.zip com a mesma organização do repositório: site na raiz e o projeto em projeto/
+set -e; cd "$(dirname "$0")/.."; node build.mjs; T=$(mktemp -d); mkdir -p $T/bolt-maker/projeto; cp -r dist/bolt-maker/. $T/bolt-maker/; cp CLAUDE.md $T/bolt-maker/; cp -r src pub testes config.json build.mjs package.json package-lock.json NOTA-DO-PROJETO.md CLAUDE.md $T/bolt-maker/projeto/; rm -f $T/bolt-maker/projeto/testes/_*; D=$(cd ..; pwd); rm -f $D/bolt-maker.zip; (cd $T; zip -qr $D/bolt-maker.zip bolt-maker); rm -rf $T; ls -la $D/bolt-maker.zip

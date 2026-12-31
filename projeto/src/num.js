@@ -1,0 +1,4 @@
+// Números em português. Tudo em milímetros.
+export const fmt = (v, d = 2) => (Math.round(v * 10 ** d) / 10 ** d).toFixed(d).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '').replace(/^-0$/, '0').replace('.', ',');
+/** Lê "12,5", "12.5", "3 cm" ou "1/2 pol". NaN se não entender. */
+export function le(t) { t = String(t).trim().toLowerCase().replace('−', '-'); let m = /^(?:(\d+)\s+)?(\d+)\/(\d+)\s*(?:"|”|pol|in)$/.exec(t); if (m) return +m[3] ? ((+m[1] || 0) + m[2] / m[3]) * 25.4 : NaN; m = /^([-+]?[\d.,]*\d)\s*(mm|cm|m|pol|in|"|”)?$/.exec(t); if (!m) return NaN; let s = m[1]; const v = s.lastIndexOf(','), p = s.lastIndexOf('.'); s = v >= 0 && p >= 0 ? v > p ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '') : s.replace(',', '.'); return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(s) ? parseFloat(s) * ({ cm: 10, m: 1000, pol: 25.4, in: 25.4, '"': 25.4, '”': 25.4 }[m[2]] || 1) : NaN; }
