@@ -34,11 +34,11 @@ const pose = (q, L, k) => {
   const p = q.p, R = p.cab === 'nenhuma' ? p.d / 2 : Math.max(p.hs, p.fd) / 2, pts = p.ponta === 'agulha' ? [[p.l - p.pl, p.d / 2], [p.l, 0]] : [[p.l, p.d / 2 - (p.ponta === 'broca' ? p.d * .1 : 0)]]; L.forEach(n => { if (n.id === 'po') pts.push([-n.z + n.p.z, n.p.s / 2]); if (n.id === 'al') pts.push([-n.z, n.p.de / 2]); });
   const a = Math.max(0, Math.min(...pts.filter(x => x[0] > .01).map(([x, r]) => Math.atan((R - r) / x)))); return new Matrix4().makeRotationY(a - Math.PI / 2);
 };
-/** Nós prontos para a cena, centrados no zero e apoiados na mesa. */
-export function nos(q, k = q.pose, qual = 1) {
+/** Nós prontos para a cena, centrados no zero e apoiados na mesa. giro = graus em volta do próprio centro, sem sair do apoio; o raio devolvido não muda com ele, então a mesa fica parada. */
+export function nos(q, k = q.pose, qual = 1, giro = 0) {
   const L = partes(q), R = pose(q, L, k), v = new Vector3(), a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9];
   const N = L.map(n => { const m = R.clone().multiply(new Matrix4().makeTranslation(0, 0, n.z)).multiply(n.v ? new Matrix4().makeRotationX(Math.PI) : new Matrix4()), no = { id: n.id, t: n.t, p: n.p, name: n.id, holes: [], mat: n.mat, pos: [0, 0, 0], rot: [0, 0, 0], m }; let P; try { P = G.toMesh(G.evalNode(no, qual)).pos; } catch (e) { P = []; } for (let i = 0; i < P.length; i += 9) { v.set(P[i], P[i + 1], P[i + 2]).applyMatrix4(m); [v.x, v.y, v.z].forEach((x, j) => { if (x < a[j]) a[j] = x; if (x > b[j]) b[j] = x; }); } return no; });
-  const c = a[0] > 1e8 ? [0, 0, 0] : [-(a[0] + b[0]) / 2, -(a[1] + b[1]) / 2, -a[2]], e = new Euler(); N.forEach(n => { e.setFromRotationMatrix(n.m, 'ZYX'); n.rot = [e.x, e.y, e.z].map(x => x / rad); v.setFromMatrixPosition(n.m); n.pos = [v.x + c[0], v.y + c[1], v.z + c[2]]; delete n.m; }); N.aviso = L.aviso; return N;
+  const c = a[0] > 1e8 ? [0, 0, 0] : [-(a[0] + b[0]) / 2, -(a[1] + b[1]) / 2, -a[2]], e = new Euler(), gz = new Matrix4().makeRotationZ(giro * rad); N.raio = a[0] > 1e8 ? 0 : Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2; N.forEach(n => { n.m.premultiply(new Matrix4().makeTranslation(...c)).premultiply(gz); e.setFromRotationMatrix(n.m, 'ZYX'); n.rot = [e.x, e.y, e.z].map(x => x / rad); v.setFromMatrixPosition(n.m); n.pos = [v.x, v.y, v.z]; delete n.m; }); N.aviso = L.aviso; return N;
 }
 /** Medidas ainda iguais às da norma? */
 export function fiel(q) { if (q.t === 'especial') return true; const a = medidas(q.mod, q.bit, q.p.l), fora = ['l', 'lr', 'cp', 'pl', 'br', 'qc', 'qcs', 'fg', 'ab']; return Object.keys(a).every(k => fora.includes(k) || typeof a[k] !== 'number' ? fora.includes(k) || a[k] === q.p[k] : Math.abs(a[k] - q.p[k]) < 1e-6); }

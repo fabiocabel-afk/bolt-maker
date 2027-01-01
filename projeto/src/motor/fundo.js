@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 /** n nome; b superfície e l luz sugeridas; w largura da placa (1,3 = enche a imagem larga); k força da foto; d desfoque de partida; fp = já vem com a folha de projeto. */
 export const AMB = {
-  almox: { n: 'Almoxarifado', desc: 'Prateleiras com caixas', b: 'almox', l: 'janela', w: 1.3, k: 1, d: 24 }, rustico: { n: 'Oficina rústica', desc: 'Galpão antigo, ferramentas na parede', b: 'verde', l: 'noite', w: 1.7, k: 3, st: .62, d: 14 },
+  almox: { n: 'Almoxarifado', desc: 'Prateleiras com caixas', b: 'almox', l: 'janela', w: 1.3, k: 1, d: 24 }, rustico: { n: 'Oficina rústica', desc: 'Galpão antigo, ferramentas na parede', b: 'verde', l: 'tarde', w: 1.7, k: 3, st: .62, d: 14 },
   usinagem: { n: 'Usinagem', desc: 'Fábrica com centros de usinagem', b: 'inoxr', l: 'claro', w: 2.3, k: .62, d: 24 }, montadora: { n: 'Montadora', desc: 'Linha de carros com robôs', b: 'inoxr', l: 'claro', w: 2.1, k: .66, d: 22 },
   obra: { n: 'Obra', desc: 'Prédios em construção e guindastes', b: 'concreto', l: 'janela', w: 2.1, k: .8, d: 22 }, projeto: { n: 'Sala de projeto', desc: 'Escritório técnico, com a folha do desenho', b: 'mclara', l: 'janela', w: 1.6, k: .72, fp: 1, d: 24 },
   reuniao: { n: 'Sala de reunião', desc: 'Janela, plantas e estante', b: 'mescura', l: 'janela', w: 2, k: .75, d: 24 }, ferramentas: { n: 'Loja de ferramentas', desc: 'Corredores e painéis', b: 'vidro', l: 'claro', w: 2.1, k: .62, d: 26 },
