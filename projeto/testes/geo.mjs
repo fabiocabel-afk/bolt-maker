@@ -12,6 +12,7 @@ T('DIN x ISO M10',P.medidas('sextDIN','M10').hs===17&&P.medidas('sextISO','M10')
 // gravação na cabeça: sai uma peça só, com menos metal e sem passar da altura
 for(const[m,b]of[['sextDIN','M4'],['sextDIN','M12'],['sextPar','M24'],['sextDIN','1/2"'],['flange','M10']]){const p=P.medidas(m,b),f=q=>G.evalNode({id:'g',t:'pf',p:q,pos:[0,0,0],rot:[0,0,0]},1),a=f(p).m,va=a.volume(),za=a.boundingBox().max[2],t0=performance.now(),e=f({...p,gv:['QWERTY-9','A2-70']});T('grava '+m+b,e.m.volume()<va&&va-e.m.volume()<va*.02&&!e.warn.length&&G.pedacosDe(e.m)===1&&Math.abs(e.m.boundingBox().max[2]-za)<.001,[va,e.m.volume(),e.warn]);mx=Math.max(mx,performance.now()-t0)}
 T('todas as letras',[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-'].every(c=>P.limpaMarca(c)===c));T('letra estranha sai',P.limpaMarca('<b>8.8ç')==='B8.8'&&P.limpaMarca(5)===''&&P.limpaMarca('constructor')==='CONSTRUCTO');
+G.purge(); // solta a memória das centenas de peças acima
 // peças por trechos
 let nt=0;const tre=(nome,p,q=1)=>{nt++;const t0=performance.now();let e;try{e=G.evalNode({id:'t'+nt,t:'tr',p,pos:[0,0,0],rot:[0,0,0]},q)}catch(x){T(nome,0,String(x.stack).slice(0,300));return null}mx=Math.max(mx,performance.now()-t0);return e};
 for(const k in R.ESP){const p=P.medidas(k),e=tre(k,p);if(!e)continue;const b=e.m.boundingBox();T(k+' sem avisos, inteira, comprimento certo',!e.warn.length&&G.pedacosDe(e.m)===1&&Math.abs(-b.min[2]-R.total(p.tr))<.03&&Math.abs(b.max[2])<.03,[e.warn,b,R.total(p.tr)]);T(k+' dados limpos ficam iguais',JSON.stringify(R.limpaTr(p))===JSON.stringify(p),[R.limpaTr(p),p])}

@@ -525,7 +525,7 @@ const firstLeaf = n => n.t === 'grupo' ? firstLeaf(n.kids[0]) : n.id;
 const shape = n => ({ i: n.id, t: n.t, p: n.p, h: n.holes, o: n.oco, k: n.kids && n.kids.map(c => [shape(c), c.pos, c.rot, !!c.hid]) });
 /* ---------- fusão por pedaços ---------- */
 export const MAXP = 4;
-export const pedacosDe = m => m.isEmpty() ? 0 : solta(m).length, junta = L2 => L2.length > 1 ? Man.union(L2) : L2[0], cubinho = (p, t) => Man.cube(t, true).translate(p), solido = g => L.solid(g);
+export const pedacosDe = m => m.isEmpty() ? 0 : scoped(() => solta(m).length), junta = L2 => L2.length > 1 ? Man.union(L2) : L2[0], cubinho = (p, t) => Man.cube(t, true).translate(p), solido = g => L.solid(g);
 const solta = m => { const a = m.decompose(); a.forEach(x => bag.push(x)); return a; }, meio = m => { const b = m.boundingBox(); return b.max.map((v, i) => (v + b.min[i]) / 2); };
 /** Separa os sólidos em pedaços soltos. s = quais peças ocupam o pedaço (bit 0 = primeira). */
 export function regioes(ms) {

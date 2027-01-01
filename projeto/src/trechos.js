@@ -105,7 +105,7 @@ export const ESP = {
   tPris: { n: 'Prisioneiro', ob: 'Rosca nas duas pontas', p: { tr: [T('rosca', { d: 12, d2: 12, passo: 1.75, h: 1.07, l: 18, q: 'cima', c: 1.1 }), T('cil', { d: 12, l: 32 }), T('rosca', { d: 12, d2: 12, passo: 1.75, h: 1.07, l: 30, q: 'baixo', c: 1.1 })], fu: [] } },
   tOmbro: { n: 'Parafuso de ombro', ob: 'Corpo liso que serve de eixo', p: { tr: [T('cil', { d: 18, l: 9, q: 'cima', c: .7 }), T('cil', { d: 12, l: 30 }), T('cil', { d: 7.8, l: 2 }), T('rosca', { d: 10, d2: 10, passo: 1.5, h: .92, l: 16, c: 1 })], fu: [U('enc', { lado: 'cima', t: 'allen', s: 6, p: 4.5 })] } },
   tOlhal: { n: 'Parafuso olhal', ob: 'Esfera achatada com furo', p: { tr: [T('esf', { d: 30, ct: 0 }), T('rosca', { ...M16, l: 45 })], fu: [U('lado', { z: 15, d: 14, p: 0, fa: 25 })] } },
-  tZero: { n: 'Começar do zero', nm: 'Peça por trechos', ob: 'Um corpo e uma rosca para você montar', p: { tr: [T('cil', { d: 16, l: 8 }), T('rosca', { d: 10, d2: 10, passo: 1.5, h: .92, l: 30, c: 1 })], fu: [] } }
+  tZero: { ge: 2, n: 'Começar do zero', nm: 'Peça por trechos', ob: 'Um corpo e uma rosca para você montar', p: { tr: [T('cil', { d: 16, l: 8 }), T('rosca', { d: 10, d2: 10, passo: 1.5, h: .92, l: 30, c: 1 })], fu: [] } }
 };
 /** Rosca principal, para o nome da peça. */
 export const principal = p => { const r = p.tr.filter(t => t.k === 'rosca').sort((a, b) => b.d - a.d || b.l - a.l)[0]; return r ? TRE.rosca.m(r).split(' ')[0] : ''; };

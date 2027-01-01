@@ -41,5 +41,5 @@ export function nos(q, k = q.pose, qual = 1, giro = 0) {
   const c = a[0] > 1e8 ? [0, 0, 0] : [-(a[0] + b[0]) / 2, -(a[1] + b[1]) / 2, -a[2]], e = new Euler(), gz = new Matrix4().makeRotationZ(giro * rad); N.raio = a[0] > 1e8 ? 0 : Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2; N.forEach(n => { n.m.premultiply(new Matrix4().makeTranslation(...c)).premultiply(gz); e.setFromRotationMatrix(n.m, 'ZYX'); n.rot = [e.x, e.y, e.z].map(x => x / rad); v.setFromMatrixPosition(n.m); n.pos = [v.x, v.y, v.z]; delete n.m; }); N.aviso = L.aviso; return N;
 }
 /** Medidas ainda iguais às da norma? */
-export function fiel(q) { if (q.t === 'especial') return true; const a = medidas(q.mod, q.bit, q.p.l), fora = ['l', 'lr', 'cp', 'pl', 'br', 'qc', 'qcs', 'fg', 'ab']; return Object.keys(a).every(k => fora.includes(k) || typeof a[k] !== 'number' ? fora.includes(k) || a[k] === q.p[k] : Math.abs(a[k] - q.p[k]) < 1e-6); }
+export function fiel(q) { if (q.t === 'especial' || MOD[q.mod].ge) return true; const a = medidas(q.mod, q.bit, q.p.l), fora = ['l', 'lr', 'cp', 'pl', 'br', 'qc', 'qcs', 'fg', 'ab']; return Object.keys(a).every(k => fora.includes(k) || typeof a[k] !== 'number' ? fora.includes(k) || a[k] === q.p[k] : Math.abs(a[k] - q.p[k]) < 1e-6); }
 export { MOD };

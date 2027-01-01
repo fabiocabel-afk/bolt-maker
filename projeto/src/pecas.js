@@ -13,6 +13,8 @@ const parc = (d, l) => { const b = 2 * d + 6; return l > b * 1.25 ? b : l; };
 const rs = P => ({ passo: P, rp: isoH(P), ra: 60, re: 1, rs: 'dir', cp: isoH(P) }), chapa = (P, d) => ({ passo: P, rp: r2(Math.min(P * .42, d * .16)), ra: 48, re: 1, rs: 'dir', cp: .3 });
 const phil = (dk, k, p = .6) => ({ enc: 'phillips', es: r2(dk * .58), ep: r2(k * p) });
 /** t: tipo; n: nome; no: norma por faixa; fx: [faixa, tabela]; m(linha, d, P): medidas próprias; lp: comprimento de partida em diâmetros. */
+/** Medida redonda para começar: de meio em meio, ou de décimo em décimo nas bem pequenas. */
+const inteiro = v => v < 4 ? r2(Math.round(v * 10) / 10) : Math.round(v * 2) / 2;
 export const MOD = {
   sextDIN: { t: 'parafuso', n: 'Sextavado, rosca total', no: 'DIN 933', fx: { mm: 'sextDIN', un: 'uSext' }, nu: 'ASME B18.2.1', m: x => ({ cab: 'sext', hs: x.s, hk: x.k }), lp: 4, ic: 'sext' },
   sextISO: { t: 'parafuso', n: 'Sextavado, chave ISO', no: 'ISO 4017', fx: { mm: 'sextISO' }, m: x => ({ cab: 'sext', hs: x.s, hk: x.k }), lp: 4, ic: 'sext', ob: 'Chave menor em M10, M12 e M14' },
@@ -49,8 +51,16 @@ export const MOD = {
   a6797J: { t: 'arruela', n: 'Dentada interna', no: 'DIN 6797-J', fx: { mm: 'din6797' }, m: (x, d) => ({ ma: 'dint', di: x.di, de: x.de, h: x.h, nd: d < 5 ? 7 : d < 9 ? 8 : 10 }), ic: 'adeni' },
   a6796: { t: 'arruela', n: 'Cônica, prato', no: 'DIN 6796', fx: { mm: 'din6796' }, m: x => ({ ma: 'prato', di: x.di, de: x.de, h: x.h, ho: x.ho }), ic: 'aprato' },
   a436: { t: 'arruela', n: 'Quadrada', no: 'DIN 436', fx: { mm: 'din436' }, m: x => ({ ma: 'quad', di: x.di, de: x.de, h: x.h }), ic: 'aquad' },
-  ...Object.fromEntries(Object.entries(ESP).map(([k, e]) => [k, { t: 'especial', so: 1, no: 'Peça por trechos', fx: {}, ...e }]))
+  ...Object.fromEntries(Object.entries(ESP).map(([k, e]) => [k, { t: 'especial', so: 1, no: 'Peça por trechos', fx: {}, ...e }])),
+  // peças simples do botão Outro modelo; ficam fora da lista de exemplos (ge) e no fim, para não mexer na ordem das miniaturas
+  gPf: { t: 'parafuso', ge: 1, n: 'Próprio', no: 'Peça própria', nu: 'Peça própria', fx: { mm: null, un: null }, m: (_, d) => ({ ge: 1, cab: 'sext', hs: inteiro(d * 1.6), hk: inteiro(d * .66) }), lp: 4, ic: 'sext' },
+  gPc: { t: 'porca', ge: 1, n: 'Própria', no: 'Peça própria', nu: 'Peça própria', fx: { mm: null, un: null }, m: (_, d) => ({ ge: 1, mp: 'sext', s: inteiro(d * 1.6), z: inteiro(d * .8) }), ic: 'porca' },
+  gAr: { t: 'arruela', ge: 1, n: 'Própria', no: 'Peça própria', nu: 'Peça própria', fx: { mm: null, un: null }, m: (_, d) => ({ ge: 1, ma: 'lisa', di: inteiro(d * 1.06 + .1), de: inteiro(d * 2), h: inteiro(Math.max(.5, d * .18)) }), ic: 'arruela' }
 };
+/** Peça que empresta as medidas de cada formato, para porcas e arruelas próprias. */
+export const FORMATO = { mp: { sext: 'p934', quad: 'p557', flange: 'p6923', cega: 'p1587', castelo: 'p935', auto: 'p985', borb: 'p315' }, ma: { lisa: 'a125', pressao: 'a127', dext: 'a6797A', dint: 'a6797J', prato: 'a6796', quad: 'a436' } };
+/** Troca o formato e traz as medidas dele para o tamanho da peça; sem tabela nesse tamanho, usa as do M8 em proporção. */
+export function formato(p, k, v, bit) { const m = FORMATO[k][v], tem = acha(m, bit), f = tem ? 1 : p.d / 8, x = medidas(m, tem ? bit : 'M8'); for (const c of ['s', 'z', 'h1', 'dd', 'lf', 'fd', 'fe', 'la', 'ha', 'ga', 'di', 'de', 'h', 'ab', 'ho', 'nd']) if (c in p && c in x) p[c] = c === 'nd' ? x[c] : r2(x[c] * f); p[k] = v; }
 export const TIPOS = { parafuso: 'Parafuso', porca: 'Porca', arruela: 'Arruela', especial: 'Especial' };
 const linha = (tb, i) => tb ? Object.fromEntries(Object.entries(T[tb]).map(([k, a]) => [k, a[i]])) : {};
 /** Medidas que o modelo tem, com a faixa de cada uma. */
@@ -66,6 +76,10 @@ export function medidas(mod, b, l) {
   if (M.t === 'porca') return { ...baseP, d, ...rs(P), fg: .3, fd: 0, fe: 1.2, h1: 0, lf: 0, dd: 0, la: 0, ha: 0, ga: 0, ...M.m(y, d, P) };
   return { d, di: 1, de: 2, h: 1, ab: 0, ho: 0, nd: 8, ...M.m(y, d, P) };
 }
+/** A peça ainda tem a cabeça, o encaixe, a ponta e o formato do modelo? */
+export function igualModelo(q) { if (MOD[q.mod].ge) return false; const a = medidas(q.mod, q.bit, q.p.l), p = q.p; return ['cab', 'enc', 'ponta', 'pes', 'mp', 'ma'].every(k => a[k] === p[k]) && !(a.fd > 0) === !(p.fd > 0); }
+/** Outra medida de rosca. Peça que já fugiu do modelo mantém o que a pessoa escolheu e cresce em proporção. */
+export function outraBit(q, b, l) { const n = medidas(q.mod, b, l), p = q.p; if (q.t === 'parafuso' && !igualModelo(q)) { const f = n.d / p.d; for (const k in p) if (!['d', 'l', 'lr', 'passo', 'rp', 'ra', 're', 'cp', 'rs', 'ge'].includes(k)) n[k] = typeof p[k] === 'number' ? r2(p[k] * f) : p[k]; n.lr = rosca(q.mod, n); } else if (MOD[q.mod].ge) { const k = q.t === 'porca' ? 'mp' : 'ma'; formato(n, k, p[k], b); } if (p.rs) n.rs = p.rs; return n; }
 /** Trecho roscado de norma para o comprimento atual. */
 export function rosca(mod, p) { const M = MOD[mod], u = p.l - (p.cab === 'esc' ? p.hk : 0); if (M.par === 1) return r2(Math.min(u, parc(p.d, p.l))); if (M.par) return r2(Math.min(u, p.l * M.par)); return r2(Math.max(p.d * .5, u - (p.cab === 'nenhuma' ? 0 : p.passo * .8))); }
 
@@ -77,8 +91,8 @@ export const ABAS = {
   especial: [],
   parafuso: [['corpo', 'Corpo', [...pega(PF, ['l', 'd']), muda(PF.find(f => f.k === 'lr'), { l: 'Comprimento da rosca' }), { k: 'ponta', l: 'Ponta', op: [['reta', 'Chanfrada'], ['agulha', 'Agulha'], ['broca', 'Broca']] }, muda(PF.find(f => f.k === 'cp'), { when: p => p.ponta === 'reta' }), F('pl', 'Comprimento da ponta', .5, 30, { when: p => p.ponta !== 'reta' }), F('pd', 'Diâmetro da broca', .5, 20, { when: p => p.ponta === 'broca' })]],
     ['cab', 'Cabeça', [...pega(PF, ['cab', 'hs', 'hb', 'hk', 'br']), F('fd', 'Diâmetro da flange (0 = sem)', 0, 60, { when: tem('sext', 'quad', 'cil') }), F('fe', 'Espessura da borda da flange', .2, 8, { when: p => p.fd > 0 && tem('sext', 'quad', 'cil')(p) }), ...pega(PF, ['qc', 'qcs', 'pes', 'pw', 'ph'])]], ['enc', 'Encaixe', pega(PF, ['enc', 'es', 'ep'])], ['rosca', 'Rosca', pega(PF, ['passo', 'rp', 'ra', 're', 'rs'])]],
-  porca: [['corpo', 'Corpo', [...pega(PP, ['d', 's', 'z']).map(f => f.k === 's' ? { ...f, l: 'Largura entre faces' } : f.k === 'z' ? { ...f, l: 'Altura total' } : f), F('h1', 'Altura do sextavado', .5, 60, { when: p => ['auto', 'cega', 'castelo'].includes(p.mp) }), F('dd', 'Diâmetro da calota ou da coroa', 1, 60, { when: p => ['cega', 'castelo'].includes(p.mp) }), F('lf', 'Largura dos rasgos', .3, 10, { when: p => p.mp === 'castelo' }), F('fd', 'Diâmetro da flange', 1, 80, { when: p => p.mp === 'flange' }), F('fe', 'Espessura da borda da flange', .2, 8, { when: p => p.mp === 'flange' }), F('la', 'Largura das asas', 2, 120, { when: p => p.mp === 'borb' }), F('ha', 'Altura das asas', 1, 60, { when: p => p.mp === 'borb' }), F('ga', 'Grossura das asas', .3, 12, { when: p => p.mp === 'borb' })]], ['rosca', 'Rosca', [...pega(PP, ['passo', 'rp', 'ra', 're', 'rs']), PP.find(f => f.k === 'fg')]]],
-  arruela: [['corpo', 'Medidas', [F('di', 'Diâmetro do furo', .5, 60), F('de', 'Diâmetro de fora', 1, 100), F('h', 'Espessura', .1, 12, { step: .05 }), F('ab', 'Abertura das pontas', 0, 8, { when: p => p.ma === 'pressao' }), F('ho', 'Altura total do prato', .2, 14, { step: .05, when: p => p.ma === 'prato' }), F('nd', 'Quantidade de dentes', 4, 20, { step: 1, u: '', int: 1, max: 40, when: p => ['dext', 'dint'].includes(p.ma) })]]]
+  porca: [['corpo', 'Corpo', [{ k: 'mp', l: 'Formato', op: [['sext', 'Sextavada'], ['quad', 'Quadrada'], ['flange', 'Flangeada'], ['cega', 'Cega'], ['castelo', 'Castelo'], ['auto', 'Autotravante'], ['borb', 'Borboleta']], when: p => p.ge }, ...pega(PP, ['d', 's', 'z']).map(f => f.k === 's' ? { ...f, l: 'Largura entre faces' } : f.k === 'z' ? { ...f, l: 'Altura total' } : f), F('h1', 'Altura do sextavado', .5, 60, { when: p => ['auto', 'cega', 'castelo'].includes(p.mp) }), F('dd', 'Diâmetro da calota ou da coroa', 1, 60, { when: p => ['cega', 'castelo'].includes(p.mp) }), F('lf', 'Largura dos rasgos', .3, 10, { when: p => p.mp === 'castelo' }), F('fd', 'Diâmetro da flange', 1, 80, { when: p => p.mp === 'flange' }), F('fe', 'Espessura da borda da flange', .2, 8, { when: p => p.mp === 'flange' }), F('la', 'Largura das asas', 2, 120, { when: p => p.mp === 'borb' }), F('ha', 'Altura das asas', 1, 60, { when: p => p.mp === 'borb' }), F('ga', 'Grossura das asas', .3, 12, { when: p => p.mp === 'borb' })]], ['rosca', 'Rosca', [...pega(PP, ['passo', 'rp', 'ra', 're', 'rs']), PP.find(f => f.k === 'fg')]]],
+  arruela: [['corpo', 'Medidas', [{ k: 'ma', l: 'Formato', op: [['lisa', 'Lisa'], ['pressao', 'De pressão'], ['dext', 'Dentada externa'], ['dint', 'Dentada interna'], ['prato', 'Prato'], ['quad', 'Quadrada']], when: p => p.ge }, F('di', 'Diâmetro do furo', .5, 60), F('de', 'Diâmetro de fora', 1, 100), F('h', 'Espessura', .1, 12, { step: .05 }), F('ab', 'Abertura das pontas', 0, 8, { when: p => p.ma === 'pressao' }), F('ho', 'Altura total do prato', .2, 14, { step: .05, when: p => p.ma === 'prato' }), F('nd', 'Quantidade de dentes', 4, 20, { step: 1, u: '', int: 1, max: 40, when: p => ['dext', 'dint'].includes(p.ma) })]]]
 };
 
 /* ---------- gravação na cabeça ---------- */

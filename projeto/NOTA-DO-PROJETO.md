@@ -8,7 +8,7 @@ Aplicativo web (PWA) em português que cria **parafusos, porcas e arruelas em 3D
 
 Nasceu do ProductMaker (modelador 3D do mesmo dono, repositório `fabiocabel-afk/product-maker`), que segue em outra conversa. Os dois são **independentes**: o motor foi copiado, e mudar um não muda o outro. Não altere o repositório do ProductMaker a partir daqui.
 
-Versão atual: 1.4.1 (01/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
+Versão atual: 1.5.0 (01/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
 
 ## O que o dono pediu, nas palavras do pedido
 
@@ -24,11 +24,14 @@ Versão atual: 1.4.1 (01/01/2027). "BoltMaker" é um nome provisório: para troc
 
 1. Feito na 1.1.0 e na 1.3.0: nove ambientes em foto (imagens de IA que ele mandou), superfícies que combinam, fundo infinito com qualquer superfície, balcão de vidro e folha de projeto com o desenho da peça. Ideias deixadas de fora: lápis, caneta e objetos em volta; quinas gastas; trocar por fotos reais.
 2. Feito na 1.2.0: **montagem por trechos** (aba Especiais). Falta trocar as medidas provisórias do pino esférico, do soquete e da haste pelas reais. Ainda não há peças dobradas (gancho, grampo em U), ponta de broca nos trechos, nem raio de concordância entre trechos.
-3. **Próximo:** exemplos fixos e projetos (marca "Exemplo": quem altera ganha um projeto novo; catálogo separado em Exemplos e Meus projetos). Pedido em 01/01/2027, a discutir antes de fazer: botão **Outro modelo** em Parafusos, Porcas, Arruelas e Especiais, que abre uma peça genérica para a pessoa montar; **nome sugerido pelas escolhas** (cabeça, rosca, medidas), bem objetivo e sempre editável, para peças parecidas não ficarem com o mesmo nome; os exemplos nunca somem, mesmo quando viram ponto de partida de um projeto.
+3. Feito na 1.5.0: exemplos fixos e projetos, botão Outro modelo, nome sugerido pelas escolhas e nome próprio para acabamento.
+   **Próximo, pedido em 01/01/2027 (propor antes de fazer):** (a) cavidade na cabeça com fundo reto, arredondado, quadrado ou cônico, e furos que atravessam, em qualquer parafuso, não só nos especiais; (b) gravação livre: texto em círculo, em linha reta ou em cruz (4 letras em volta do centro), com posição, tamanho e profundidade, cavada ou em relevo. Hoje só há duas linhas em arco, cavadas, em cabeça de topo plano (`letras()` em `pecas.js`).
 4. Ficha técnica completa e PDF para a produção. A folha com vistas, corte, detalhe da rosca e legenda já existe em `src/folha.js` e serve de base. Tolerâncias: quem define é a fábrica.
 5. Catálogo em PDF, com escolha e ordem dos itens, neste mesmo app.
 6. **Receber o catálogo antigo**: ver o formato, decidir entre importar os itens ou integrar. O caminho de entrada de dados é `limpa()` em `src/main.js`; cada item precisa pelo menos de `mod`, `bit` e `p.l`.
 7. Ideias ainda não pedidas: gerar as imagens de várias peças de uma vez, vídeo girando (o ProductMaker já tem), rosca fina, quinas gastas.
+
+Regras da 1.5.0: o app é para **qualquer empresa**, não só a do cunhado, e deve deixar criar peças que ainda não existem. Os exemplos moram no código (`MOD` sem `ge`), nunca no banco: `meta.ex` marca um exemplo aberto, e qualquer mudança fora cenário e posição chama `viraProjeto()`. Tudo o que está no banco é projeto da pessoa. `gPf`, `gPc`, `gAr` e `tZero` são as peças simples de Outro modelo; `gPf`/`gPc`/`gAr` ficam no fim de `MOD` e fora das miniaturas. `nomeAuto()` monta o nome; `sugere()` evita dois iguais.
 
 Regras da 1.4.1: o desfoque é gosto da pessoa (`desf` em `main.js`): com "Abrir no desfoque sugerido" marcado, cada ambiente traz o seu; mexer na barra desmarca e o número passa a valer em todos. `q.gira` (-180 a 180) gira a peça em volta dela mesma, sem levantar da mesa, e vale em todos os ângulos.
 
@@ -82,7 +85,7 @@ bash testes/tudo.sh       # precisa do Chrome (variável CHROME para outro camin
 
 `node testes/olho.mjs pasta lista.json` gera imagens de conferência (peça, ângulo, cenário).
 
-Testado na entrega da 1.4.1: 378 combinações de modelo e medida mais 112 montagens por trechos (2117 verificações), 206 verificações de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
+Testado na entrega da 1.5.0: 432 combinações de modelo e medida mais 113 montagens por trechos (2406 verificações), 232 verificações de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
 
 ## Medidas: o que foi conferido
 
