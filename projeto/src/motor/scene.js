@@ -165,6 +165,8 @@ export function frame(ids, dir, tudo) {
   if (!ids && bs && !bs.gr) b = withBase(b); if (tudo && cena.dim) b.union(new THREE.Box3(new THREE.Vector3(-cena.dim[0] / 2, -cena.dim[1] / 2, 0), new THREE.Vector3(cena.dim[0] / 2, cena.dim[1] / 2, 0)));
   if (!ids && !bs && cn && cena.folha) { const r = b.getSize(new THREE.Vector3()).length() / 2; b.expandByScalar(r * .22); } enquadra(b, dir);
 }
+/** BoltMaker: chega perto de uma ponta do conjunto. lado: 'esq' (menor x), 'alto' ou 'baixo'; az e el como em olha. */
+export function perto(lado, az, el) { const b = bounds(), s = b.getSize(new THREE.Vector3()), a = az * Math.PI / 180, e = el * Math.PI / 180; if (b.isEmpty()) return; ang = 0; if (lado === 'esq') b.max.x = Math.min(b.max.x, b.min.x + s.z * .3); else if (lado === 'alto') b.min.z = Math.max(b.min.z, b.max.z - s.x * .3); else b.max.z = Math.min(b.max.z, b.min.z + s.x * .3); enquadra(b, [Math.sin(a) * Math.cos(e), -Math.cos(a) * Math.cos(e), Math.sin(e)]); }
 function enquadra(b, dir) {
   const c = b.getCenter(new THREE.Vector3()), r = Math.max(2, b.getSize(new THREE.Vector3()).length() / 2), fw = Math.max(.25, (W - padL - padR) / W), fh = Math.max(.25, (H - padB - padT) / H - (padT ? .02 : .1)), t = Math.tan(cam.fov / 2 * Math.PI / 180), d = r / Math.min(t * fh, t * cam.aspect * fw) * 1.02;
   const v = dir ? new THREE.Vector3(...dir).normalize() : cam.position.clone().sub(orbit.target).normalize(); orbit.target.copy(c); cam.position.copy(c).addScaledVector(v, d); orbit.update(); redraw();
