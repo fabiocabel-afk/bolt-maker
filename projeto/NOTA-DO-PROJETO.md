@@ -8,7 +8,7 @@ Aplicativo web (PWA) em português que cria **parafusos, porcas e arruelas em 3D
 
 Nasceu do ProductMaker (modelador 3D do mesmo dono, repositório `fabiocabel-afk/product-maker`), que segue em outra conversa. Os dois são **independentes**: o motor foi copiado, e mudar um não muda o outro. Não altere o repositório do ProductMaker a partir daqui.
 
-Versão atual: 1.7.0 (01/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
+Versão atual: 1.8.0 (01/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
 
 ## O que o dono pediu, nas palavras do pedido
 
@@ -32,7 +32,9 @@ Versão atual: 1.7.0 (01/01/2027). "BoltMaker" é um nome provisório: para troc
 7. Ideias ainda não pedidas: gerar as imagens de várias peças de uma vez, vídeo girando (o ProductMaker já tem), rosca fina, quinas gastas.
 
 Regras da 1.7.0:
-- **Medidas é uma etapa por vez**, da cabeça para a ponta (`etapas()`, `passo()`, `navega()` em `main.js`; campos em `ABAS`). Nas especiais, cada parte é uma parada. O voltar do celular volta uma etapa.
+- **Medidas abre na lista das partes** (refeito na 1.8.0, o dono não gostou das etapas em faixa): `partesL()`, `lista()`, `navega()` em `main.js`. Cada linha tem o nome e, pequeno, em uma linha só com reticências, o que já foi escolhido; parte que ainda não existe aparece tracejada com um mais. O voltar do celular volta para a lista.
+- **O papel de cada parte** (cabeça, flange, pescoço, corpo, rosca, ponta) vem de `papeis()` em `trechos.js`: o que está no topo é a cabeça. Parte nova entra por `lugar()`, sempre na ordem da cabeça para a ponta, nunca no fim da fila; `pa` guarda o que a pessoa disse que ela é. Parafuso comum vira peça por partes quando ganha uma parte a mais (`poeParte()`).
+- **Outro modelo nasce sextavado, com corpo liso e rosca, em cor de metal**, sem herdar o acabamento da peça anterior.
 - **Área de construção** (`obra`, `poeObra()`): Medidas abre numa grade, sem cenário (`S.setCena(null)`), e dá para olhar por baixo. O botão no título troca para o cenário e o app lembra. Nas outras abas, o cenário volta.
 - **Furos** ficam em `q.p.fu` em qualquer tipo de peça (`FUR`, `corta()`, `fura()` em `trechos.js`); `corpoDe()` dá o contorno da peça comum. A chave só existe quando há furo.
 - **Gravação** em `q.marca` (`limpaGrav()`, `letras()` em `pecas.js`): arco, círculo, linha ou cruz, cavada ou em relevo. `vao()` diz o raio já aberto no topo; o texto fica em volta.
@@ -91,7 +93,7 @@ bash testes/tudo.sh       # precisa do Chrome (variável CHROME para outro camin
 
 `node testes/olho.mjs pasta lista.json` gera imagens de conferência (peça, ângulo, cenário).
 
-Testado na entrega da 1.7.0: 432 combinações de modelo e medida mais 113 montagens por trechos (2700 verificações), 336 verificações de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
+Testado na entrega da 1.8.0: 432 combinações de modelo e medida mais 113 montagens por trechos (2700 verificações), 351 verificações de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
 
 ## Medidas: o que foi conferido
 

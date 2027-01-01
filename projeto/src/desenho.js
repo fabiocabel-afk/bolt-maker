@@ -4,7 +4,7 @@ import * as G from './motor/geo.js';
 import { partes, fiel, podeGravar, ACAB } from './montar.js';
 import { MOD, TIPOS, ABAS, acha, norma, comps, medidas, igualModelo } from './pecas.js';
 import { fmt } from './num.js';
-import { medir, tabela, linhasFu, total, principal, raioEm } from './trechos.js';
+import { papeis, medir, tabela, linhasFu, total, principal, raioEm } from './trechos.js';
 const ENC = { allen: 'Allen', phillips: 'Phillips', fenda: 'Fenda', torx: 'Torx' };
 export const compTxt = q => { const x = acha(q.mod, q.bit); return x?.fx === 'un' && comps(q).find(c => Math.abs(c[1] - q.p.l) < .01)?.[0] || fmt(q.p.l); };
 export const bitTxt = q => { const x = acha(q.mod, q.bit); return x && Math.abs(x.d - q.p.d) > 1e-6 ? 'Ø' + fmt(q.p.d) : q.bit; };
@@ -13,10 +13,10 @@ export const acabTxt = q => q.ac === 'x' ? q.acn?.trim() || 'Personalizado' : AC
 const CAB = { sext: 'sextavado', quad: 'cabeça quadrada', cil: 'cabeça cilíndrica', esc: 'cabeça escareada', abau: 'cabeça abaulada', bola: 'cabeça esférica', nenhuma: 'sem cabeça' }, PONTA = { agulha: 'ponta agulha', broca: 'ponta broca' };
 // medidas que entram no nome quando saem da norma
 const ROT = { hs: 'cabeça', hk: 'altura da cabeça', es: 'encaixe', ep: 'fundo do encaixe', passo: 'passo', fd: 'flange', pw: 'pescoço', pl: 'ponta', s: 'chave', z: 'altura', h1: 'sextavado', dd: 'coroa', di: 'furo', de: 'externo', h: 'espessura', ab: 'abertura', ho: 'altura', nd: 'dentes' };
-const rotulo = (t, k, v) => ABAS[t].flatMap(a => a[2]).find(f => f.k === k)?.op?.find(o => o[0] === v)?.[1] || v;
+export const rotulo = (t, k, v) => ABAS[t].flatMap(a => a[2]).find(f => f.k === k)?.op?.find(o => o[0] === v)?.[1] || v;
 /** Nome sugerido pelas escolhas: o que é, medida, o que foge da norma, acabamento. */
 export const nomeAuto = q => {
-  const p = q.p, M = MOD[q.mod], ac = min1(q.ac === 'x' ? q.acn?.trim() || 'acabamento próprio' : ACAB[q.ac][0]); if (q.t === 'especial') { const r = principal(p); return `${M.nm || M.n}${r ? ' ' + r : ''} × ${fmt(total(p.tr), 1)}, ${ac}`; }
+  const p = q.p, M = MOD[q.mod], ac = min1(q.ac === 'x' ? q.acn?.trim() || 'acabamento próprio' : ACAB[q.ac][0]); if (q.t === 'especial') { const r = principal(p); const c = M.ge && papeis(p.tr)[0] === 'cab' ? `, cabeça ${{ sext: 'sextavada', quad: 'quadrada', cil: 'cilíndrica', abau: 'abaulada', cone: 'escareada', esf: 'esférica', pla: 'com lados planos' }[p.tr[0].k]}` : ''; return `${M.ge && r ? 'Parafuso especial' : M.nm || M.n}${r ? ' ' + r : ''} × ${fmt(total(p.tr), 1)}${c}, ${ac}`; }
   const n0 = medidas(q.mod, q.bit, p.l), igual = igualModelo(q), L = []; let a;
   if (igual) { const [x, ...r] = M.n.split(', '); a = M.so ? x : `${TIPOS[q.t]} ${min1(x)}`; L.push(...r.filter(t => !/^rosca (total|parcial)/.test(t))); } else if (q.t === 'parafuso') { a = `Parafuso ${CAB[p.cab]}${p.fd > 0 && ['sext', 'quad', 'cil'].includes(p.cab) ? ` com flange${p.enc !== 'nenhum' ? ' e encaixe' : ''}` : ''}${p.enc !== 'nenhum' ? ` ${min1(rotulo('parafuso', 'enc', p.enc))}` : ''}`; if (PONTA[p.ponta]) L.push(PONTA[p.ponta]); if (p.pes !== 'nao') L.push('pescoço ' + min1(rotulo('parafuso', 'pes', p.pes))); } else a = `${TIPOS[q.t]} ${min1(rotulo(q.t, q.t === 'porca' ? 'mp' : 'ma', p.mp || p.ma))}`;
   if (q.t === 'parafuso' && p.cab !== 'nenhuma') { const u = p.l - (p.cab === 'esc' ? p.hk : 0); if (p.lr < u - p.passo * 1.6) L.push(`rosca de ${fmt(p.lr)}`); else if (/rosca total/.test(M.n)) L.push('rosca total'); } if (p.rs === 'esq') L.push('rosca esquerda'); const fu = p.fu || [], nc = fu.filter(f => f.k === 'cav').length, nf = fu.length - nc; if (fu.length) L.push('com ' + [nc && (nc > 1 ? 'cavidades' : 'cavidade'), nf && (nf > 1 || fu.some(f => f.k === 'vaz' && f.n > 1) ? 'furos' : 'furo')].filter(Boolean).join(' e '));

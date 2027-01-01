@@ -91,13 +91,45 @@ export function monta(p, w, X, pedacos, letras) {
   return b;
 }
 /* ---------- dados que vêm de fora ---------- */
-const um = (D, o, d0) => { if (!o || !Object.hasOwn(D, o.k)) return null; const T = D[o.k], b = T.p(d0), r = { k: o.k }; for (const [k, v] of Object.entries(b)) { const f = T.f.find(x => x.k === k), x = o[k]; r[k] = f?.op ? f.op.some(z => z[0] === x) ? x : v : Number.isFinite(x) ? lim(x, f?.min ?? 0, f?.max ?? 1000) : v; if (f?.int) r[k] = Math.round(r[k]); } return r; };
+const um = (D, o, d0) => { if (!o || !Object.hasOwn(D, o.k)) return null; const T = D[o.k], b = T.p(d0), r = { k: o.k }; for (const [k, v] of Object.entries(b)) { const f = T.f.find(x => x.k === k), x = o[k]; r[k] = f?.op ? f.op.some(z => z[0] === x) ? x : v : Number.isFinite(x) ? lim(x, f?.min ?? 0, f?.max ?? 1000) : v; if (f?.int) r[k] = Math.round(r[k]); } if (D === TRE && o.k !== 'rosca' && Object.hasOwn(PAPEL, o.pa ?? '')) r.pa = o.pa; return r; };
 export const limpaFu = L => (Array.isArray(L) ? L : []).slice(0, MAXF).map(f => um(FUR, f, 10)).filter(Boolean);
 /** Trechos e furos saneados; null se não sobrar nenhum trecho. */
 export function limpaTr(p) { const tr = (Array.isArray(p?.tr) ? p.tr : []).slice(0, MAXT).map(t => um(TRE, t, 10)).filter(Boolean); return tr.length ? { tr, fu: limpaFu(p.fu) } : null; }
 export const novoTrecho = (k, D) => ({ k, ...TRE[k].p(D) }), novoFuro = (k, D) => ({ k, ...FUR[k].p(D) });
+/* ---------- partes de um parafuso: o papel de cada trecho sai do lugar e da forma dele ---------- */
+export const PAPEL = { cab: 'Cabeça', fla: 'Flange', pes: 'Pescoço', cor: 'Corpo', ros: 'Rosca', pon: 'Ponta' };
+const larg = t => t.k === 'cone' ? Math.max(t.d, t.d2) : t.s || t.d;
+/** O que fica no topo é a cabeça; entre ela e o corpo, pescoço; o liso encostado na rosca é o corpo; o que vem depois da última rosca é a ponta. */
+export function papeis(tr) {
+  const n = tr.length, R = tr.map(t => t.k === 'rosca'), i0 = R.indexOf(true), iu = R.lastIndexOf(true), P = Array(n).fill(''), liso = t => ['cil', 'pla'].includes(t.k), resto = Math.max(0, ...tr.slice(1).filter(t => liso(t) || t.k === 'rosca').map(larg));
+  tr.forEach((t, i) => { if (R[i]) P[i] = 'ros'; }); if (!P[0] && (!liso(tr[0]) || larg(tr[0]) > resto * 1.02 && tr[0].l < larg(tr[0]) * 2)) P[0] = 'cab';
+  if (P[0] === 'cab' && tr[0].k === 'cil' && tr[1]?.k === 'cone' && Math.abs(tr[1].d - tr[0].d) < .01 && tr[1].d2 < tr[1].d) P[1] = 'cab'; // escareada: borda reta e cone
+  const maior = (de, ate) => { let g = -1; for (let i = de; i < ate; i++) if (!P[i] && liso(tr[i]) && (g < 0 || tr[i].l > tr[g].l)) g = i; return g; };
+  if (i0 < 0) { const g = maior(0, n); if (g >= 0) P[g] = 'cor'; if (n > 1 && !P[n - 1]) P[n - 1] = 'pon'; } else { let j = i0; while (j > 0 && !P[j - 1] && liso(tr[j - 1])) j--; if (j < i0) { const g = maior(j, i0), c = tr.findIndex((t, i) => i >= j && i < i0 && (i === g || t.l > larg(t) * .8)); for (let i = c; i < i0; i++) P[i] = 'cor'; } const g = maior(iu + 1, n), c = g >= 0 && tr[g].l > larg(tr[g]) ? g : -1; for (let i = iu + 1; i < n; i++) P[i] = i === c ? 'cor' : i < c ? 'pes' : 'pon'; for (let i = i0; i < iu; i++) P[i] ||= 'cor'; }
+  // o que a pessoa disse que a parte é vale mais; só a cabeça depende de estar no topo
+  tr.forEach((t, i) => { if (t.pa && !R[i]) P[i] = t.pa === 'cab' && i ? 'pes' : t.pa; }); if (P[0] === 'pes' && tr[0].pa === undefined) P[0] = 'cab';
+  for (let i = 0; i < n; i++) P[i] ||= i && P[0] === 'cab' && ['cil', 'cone'].includes(tr[i].k) && larg(tr[i]) > larg(tr[0]) * 1.05 ? 'fla' : i ? 'pes' : 'cab'; return P;
+}
+/** Lugar certo para uma parte nova, na ordem cabeça, pescoço, corpo, rosca, ponta. */
+export function lugar(tr, r) { const P = papeis(tr), n = tr.length, pon = P.indexOf('pon'), fim = pon < 0 ? n : pon; if (r === 'cab') return 0; if (r === 'pes') { let j = 0; while (j < n && ['cab', 'fla', 'pes'].includes(P[j])) j++; return j; } if (r === 'cor') { const i = P.indexOf('ros'); return i < 0 ? fim : i; } return r === 'ros' ? fim : n; }
+/** Formas que fazem sentido em cada parte, com o nome que têm ali. */
+export const FORMAS = {
+  cab: { sext: 'Sextavada', quad: 'Quadrada', cil: 'Cilíndrica', abau: 'Abaulada', cone: 'Escareada', esf: 'Esfera', pla: 'Com dois lados planos' }, pes: { cil: 'Redondo liso', quad: 'Quadrado', sext: 'Sextavado', pla: 'Dois lados planos', cone: 'Em cone', esf: 'Esfera' },
+  cor: { cil: 'Liso', pla: 'Com dois lados planos', sext: 'Sextavado', quad: 'Quadrado', cone: 'Em cone' }, ros: { rosca: 'Rosca' }, pon: { cone: 'Em cone', cil: 'Reta e lisa', abau: 'Arredondada', esf: 'Esfera', pla: 'Com dois lados planos' }
+}; FORMAS.fla = { cil: 'Redonda', cone: 'Em cone', sext: 'Sextavada' };
+/** Parte nova já na proporção da peça. */
+export function nasce(r, k, tr) { const n = nova1(r, k, tr); if (k !== 'rosca') n.pa = r; return n; }
+function nova1(r, k, tr) {
+  const u = tr.filter(t => t.k === 'rosca').pop(), c = tr.filter(t => ['cil', 'pla'].includes(t.k)).map(t => t.d).sort((a, b) => a - b)[0], D = u ? u.d : c || 10, n = novoTrecho(k, D), m = v => v < 5 ? Math.round(v * 10) / 10 : Math.round(v * 2) / 2, dn = u ? u.d - 2 * u.h : D * .9;
+  if (k === 'rosca') { if (u) Object.assign(n, { ...u, l: m(D * 2) }); else { n.l = m(D * 2); [n.h, n.a] = perfil('mm', n.d, n.passo); } return n; }
+  if (r === 'cab') Object.assign(n, { sext: { s: m(D * 1.6), l: m(D * .65), q: 'cima' }, quad: { s: m(D * 1.5), l: m(D * .65) }, cil: { d: m(D * 1.5), l: m(D), q: 'cima', c: r2(D * .06) }, abau: { d: m(D * 1.8), l: m(D * .55), v: 'cima' }, cone: { d: m(D * 2), d2: D, l: m(D * .5) }, esf: { d: m(D * 1.8) }, pla: { d: m(D * 1.7), s: m(D * 1.3), l: m(D * .7) } }[k]);
+  if (r === 'pes' || r === 'fla') Object.assign(n, { cil: { d: m(D * 1.2), l: m(D * .4) }, sext: { s: m(D * 1.3), l: m(D * .5), q: 'nao' }, quad: { s: m(D * 1.1), l: m(D * .5) }, pla: { d: m(D * 1.3), s: m(D * 1.05), l: m(D * .5) }, cone: { d: m(D * 1.4), d2: D, l: m(D * .4) }, esf: { d: m(D * 1.4) } }[k]);
+  if (r === 'cor') Object.assign(n, { cil: { d: D, l: m(D * 1.5) }, pla: { d: m(D * 1.1), s: m(D * .9), l: m(D * 1.5) }, sext: { s: D, l: m(D * 1.5), q: 'nao' }, quad: { s: D, l: m(D * 1.5) }, cone: { d: m(D * 1.3), d2: D, l: m(D * 1.5) } }[k]);
+  if (r === 'pon') Object.assign(n, { cone: { d: r2(dn), d2: m(D * .3), l: m(D * .5) }, cil: { d: m(dn * .9), l: m(D * .5), q: 'baixo', c: r2(D * .06) }, abau: { d: r2(dn), l: m(dn * .35), v: 'baixo' }, esf: { d: m(D) }, pla: { d: m(dn), s: m(dn * .7), l: m(D * .5) } }[k]); return n;
+}
 /** Troca a forma de uma parte, mantendo a largura e, entre corpos, o comprimento. */
-export function outraForma(t, k, D) { const n = novoTrecho(k, D), c = ['cil', 'rosca', 'pla']; if (k === 'rosca') { [n.h, n.a] = perfil('mm', n.d, n.passo); return n; } const w = t.s || t.d; if (!w || t.k === 'rosca') return n; const f = n.s || n.d; if (n.s) n.s = w; if (n.d) n.d = n.s ? r2(n.d / f * w) : w; if (n.d2) n.d2 = r2(w * .6); if (n.l && t.l) n.l = c.includes(k) && c.includes(t.k) || !['cil', 'pla'].includes(t.k) || !['cil', 'pla'].includes(k) ? t.l : n.l; if (k === 'abau') n.l = r2(Math.min(n.l, w / 2)); return n; }
+export function outraForma(t, k, D) { const n = forma1(t, k, D); if (t.pa && k !== 'rosca') n.pa = t.pa; return n; }
+function forma1(t, k, D) { const n = novoTrecho(k, D), c = ['cil', 'rosca', 'pla']; if (k === 'rosca') { [n.h, n.a] = perfil('mm', n.d, n.passo); return n; } const w = t.s || t.d; if (!w || t.k === 'rosca') return n; const f = n.s || n.d; if (n.s) n.s = w; if (n.d) n.d = n.s ? r2(n.d / f * w) : w; if (n.d2) n.d2 = r2(w * .6); if (n.l && t.l) n.l = c.includes(k) && c.includes(t.k) || !['cil', 'pla'].includes(t.k) || !['cil', 'pla'].includes(k) ? t.l : n.l; if (k === 'abau') n.l = r2(Math.min(n.l, w / 2)); return n; }
 /** Linhas dos furos: [letra, nome, medida, '', lugar]. */
 export const linhasFu = (L, c = 'na cabeça', b = 'na ponta') => (L || []).map((f, i) => [String.fromCharCode(65 + i), FUR[f.k].n, FUR[f.k].m(f), '', f.k === 'lado' ? FUR[f.k].m2(f) : f.lado === 'cima' ? c : b]);
 /** Linhas da tabela: [marca, nome, medida, comprimento]. */
@@ -121,7 +153,7 @@ export const ESP = {
   tPris: { n: 'Prisioneiro', ob: 'Rosca nas duas pontas', p: { tr: [T('rosca', { d: 12, d2: 12, passo: 1.75, h: 1.07, l: 18, q: 'cima', c: 1.1 }), T('cil', { d: 12, l: 32 }), T('rosca', { d: 12, d2: 12, passo: 1.75, h: 1.07, l: 30, q: 'baixo', c: 1.1 })], fu: [] } },
   tOmbro: { n: 'Parafuso de ombro', ob: 'Corpo liso que serve de eixo', p: { tr: [T('cil', { d: 18, l: 9, q: 'cima', c: .7 }), T('cil', { d: 12, l: 30 }), T('cil', { d: 7.8, l: 2 }), T('rosca', { d: 10, d2: 10, passo: 1.5, h: .92, l: 16, c: 1 })], fu: [U('enc', { lado: 'cima', t: 'allen', s: 6, p: 4.5 })] } },
   tOlhal: { n: 'Parafuso olhal', ob: 'Esfera achatada com furo', p: { tr: [T('esf', { d: 30, ct: 0 }), T('rosca', { ...M16, l: 45 })], fu: [U('lado', { z: 15, d: 14, p: 0, fa: 25 })] } },
-  tZero: { ge: 2, n: 'Começar do zero', nm: 'Peça por trechos', ob: 'Um corpo e uma rosca para você montar', p: { tr: [T('cil', { d: 16, l: 8 }), T('rosca', { d: 10, d2: 10, passo: 1.5, h: .92, l: 30, c: 1 })], fu: [] } }
+  tZero: { ge: 2, n: 'Começar do zero', nm: 'Peça especial', ob: 'Cabeça, corpo e rosca para você montar', p: { tr: [T('sext', { s: 16, l: 6.5, q: 'cima' }), T('cil', { d: 10, l: 14 }), T('rosca', { d: 10, d2: 10, passo: 1.5, h: .92, l: 26, c: 1 })], fu: [] } }
 };
 /** Rosca principal, para o nome da peça. */
 export const principal = p => { const r = p.tr.filter(t => t.k === 'rosca').sort((a, b) => b.d - a.d || b.l - a.l)[0]; return r ? TRE.rosca.m(r).split(' ')[0] : ''; };
