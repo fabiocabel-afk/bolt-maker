@@ -75,6 +75,19 @@ export const ABAS = {
   arruela: [['corpo', 'Medidas', [F('di', 'Diâmetro do furo', .5, 60), F('de', 'Diâmetro de fora', 1, 100), F('h', 'Espessura', .1, 12, { step: .05 }), F('ab', 'Abertura das pontas', 0, 8, { when: p => p.ma === 'pressao' }), F('ho', 'Altura total do prato', .2, 14, { step: .05, when: p => p.ma === 'prato' }), F('nd', 'Quantidade de dentes', 4, 20, { step: 1, u: '', int: 1, max: 40, when: p => ['dext', 'dint'].includes(p.ma) })]]]
 };
 
+/* ---------- gravação na cabeça ---------- */
+// cada letra: traços numa grade de 4 por 6 (coluna e linha)
+const TR = { 0: '10 30 41 45 36 16 05 01 10', 1: '15 26 20', 2: '05 16 36 45 44 00 40', 3: '05 16 36 45 44 33 13|33 42 41 30 10 01', 4: '30 36 02 42', 5: '46 06 04 34 43 41 30 10 01', 6: '45 36 16 05 01 10 30 41 42 33 13 02', 7: '06 46 10', 8: '13 04 05 16 36 45 44 33 13 02 01 10 30 41 42 33', 9: '01 10 30 41 45 36 16 05 04 13 33 44', '.': '20 20', '-': '03 43', A: '00 26 40|12 32', B: '00 06 36 45 44 33 03|33 42 41 30 00', C: '45 36 16 05 01 10 30 41', D: '00 06 26 44 42 20 00', E: '46 06 00 40|03 33', F: '46 06 00|03 33', G: '45 36 16 05 01 10 30 41 43 23', H: '00 06|40 46|03 43', I: '20 26', J: '46 41 30 10 01', K: '00 06|46 03 40', L: '06 00 40', M: '00 06 23 46 40', N: '00 06 40 46', O: '10 30 41 45 36 16 05 01 10', P: '00 06 36 45 44 33 03', Q: '10 30 41 45 36 16 05 01 10|22 40', R: '00 06 36 45 44 33 03|23 40', S: '45 36 16 05 04 13 33 42 41 30 10 01', T: '06 46|20 26', U: '06 01 10 30 41 46', V: '06 20 46', W: '06 10 23 30 46', X: '00 46|06 40', Y: '06 23 46|23 20', Z: '06 46 00 40' };
+export const limpaMarca = s => typeof s === 'string' ? [...s.toUpperCase()].filter(c => c === ' ' || Object.hasOwn(TR, c)).join('').slice(0, 10) : '';
+/** Letras em arco, para subtrair do topo (altura z). A de cima e a de baixo ficam as duas de pé para quem lê. */
+function letras(p, X, z) {
+  const R = p.hs / 2 * .63, dep = Math.min(p.hs * .03, p.hk * .15), S = []; (p.gv || []).forEach((t, lado) => {
+    const L = [...(t || '').trim()], av = L.map(c => c === '.' ? .45 : c === 'I' || c === '1' ? .6 : c === ' ' ? .7 : 1), tot = av.reduce((a, b) => a + b, 0); if (!L.length) return; const h = Math.min(p.hs * .155, R * 2.8 / tot / 1.2), pas = h * 1.2 / R, rt = h * .075; let u = -tot / 2;
+    L.forEach((c, i) => { const a = (u + av[i] / 2) * pas; u += av[i]; if (!TR[c]) return; const pt = q => { const x = (+q[0] - 2) / 6 * h, y = (+q[1] - 3) / 6 * h, t = lado ? -Math.PI / 2 + a : Math.PI / 2 - a, r = lado ? R - y : R + y, d = lado ? 1 : -1; return [Math.cos(t) * r - Math.sin(t) * x * d, Math.sin(t) * r + Math.cos(t) * x * d]; };
+      for (const l of TR[c].split('|')) { let Q = l.split(' ').map(pt); if ('03689SCGOQJU'.includes(c) && Q.length > 2) Q = [Q[0], ...Q.slice(1).flatMap((b, i) => { const a = Q[i], m = f => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; return [m(.25), m(.75)]; }), Q[Q.length - 1]]; const k = (q, e = 1) => X.Man.cylinder(dep * 1.5, rt * .45 * e, rt * 1.2 * e, 10).translate([q[0], q[1], z - dep]); for (let j = 1; j < Q.length; j++) S.push(c === '.' ? k(Q[0], 1.35) : X.Man.hull([k(Q[j - 1]), k(Q[j])])); } });
+  }); return S.length ? X.Man.union(S) : null;
+}
+
 /* ---------- formas ---------- */
 const flange = (p, X, r) => { const R = p.fd / 2, e = p.fe, i = Math.min(r, R * .98), h = Math.min(p.hk ?? p.z, e + (R - i) * Math.tan(24 * rad)), a = Math.min(e * .35, .4); return X.lathe([[0, 0], [R - a, 0], [R, a], [R, e - a * .6], [R - a, e], [i, h], [0, h]]); };
 const vasa = (X, d, z0, z1) => X.cyl(d / 2, z0 - .5, z1 + .5);
@@ -87,7 +100,7 @@ export function registra() {
       const D = Math.min(p.pd || p.d * .8, p.d * .98), R = D / 2, z = -p.l, c = R * Math.tan(31 * rad); let b = X.lathe([[0, z], [R, z + c], [R, z + br + p.d * .15], [0, z + br + p.d * .15]]);
       const g = X.cyl(R * .62, z - 1, z + br * .86), f = X.Man.cube([R, R * 1.1, br * .86 + 1]); for (const s of [1, -1]) b = b.subtract(X.own(g.translate([s * R * .78, s * R * .3, 0]), .7)).subtract(X.own(f.translate([s > 0 ? R * .12 : -R * 1.12, s > 0 ? R * .08 : -R * 1.18, z - 1]), .7)); parts.push(X.own(b));
     }
-    return parts.length > 1 ? X.Man.union(parts) : parts[0];
+    const b = parts.length > 1 ? X.Man.union(parts) : parts[0], L = p.gv ? letras(p, X, b.boundingBox().max[2]) : null; return L ? b.subtract(X.own(L, .5)) : b;
   });
   G.registra('pc', 'Porca', (p, w, X) => {
     const m = p.mp, q = { ...p, fm: m === 'quad' ? 'quad' : m === 'borb' ? 'red' : 'sext', z: ['cega', 'auto'].includes(m) ? Math.min(p.h1, p.z * .95) : p.z }, fura = b => b.subtract(X.own(vasa(X, p.d + p.fg, 0, p.z), .8)); let b = X.porca(q, w);

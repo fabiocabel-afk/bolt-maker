@@ -9,4 +9,7 @@ for(const m in P.MOD)for(const x of P.bitolas(m)){const M=P.MOD[m],p=P.medidas(m
 // passagem entre peças da mesma medida
 for(const b of['M6','M10','M16']){const p=P.medidas('sextDIN',b),n=P.medidas('p934',b),a=P.medidas('a125',b);T('furo da arruela passa '+b,a.di>p.d);T('porca maior que o parafuso '+b,n.d+n.fg>p.d)}
 T('DIN x ISO M10',P.medidas('sextDIN','M10').hs===17&&P.medidas('sextISO','M10').hs===16);T('DIN x ISO M12',P.medidas('p934','M12').s===19&&P.medidas('p4032','M12').s===18);
+// gravação na cabeça: sai uma peça só, com menos metal e sem passar da altura
+for(const[m,b]of[['sextDIN','M4'],['sextDIN','M12'],['sextPar','M24'],['sextDIN','1/2"'],['flange','M10']]){const p=P.medidas(m,b),f=q=>G.evalNode({id:'g',t:'pf',p:q,pos:[0,0,0],rot:[0,0,0]},1),a=f(p).m,va=a.volume(),za=a.boundingBox().max[2],t0=performance.now(),e=f({...p,gv:['QWERTY-9','A2-70']});T('grava '+m+b,e.m.volume()<va&&va-e.m.volume()<va*.02&&!e.warn.length&&G.pedacosDe(e.m)===1&&Math.abs(e.m.boundingBox().max[2]-za)<.001,[va,e.m.volume(),e.warn]);mx=Math.max(mx,performance.now()-t0)}
+T('todas as letras',[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-'].every(c=>P.limpaMarca(c)===c));T('letra estranha sai',P.limpaMarca('<b>8.8ç')==='B8.8'&&P.limpaMarca(5)===''&&P.limpaMarca('constructor')==='CONSTRUCTO');
 console.log(cont,'peças;',ok,'ok',bad,'falhas; mais lenta',Math.round(mx),'ms');

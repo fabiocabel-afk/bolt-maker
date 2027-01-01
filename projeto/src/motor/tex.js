@@ -1,6 +1,6 @@
 // Texturas calculadas na placa de vídeo a partir da posição em milímetros: sem imagens, sem emendas e no tamanho real.
 import { Matrix3, Color, Vector3 } from 'three';
-export const K = { madeira: 1, compensado: 2, mdf: 3, trama: 4, pelo: 5, couro: 6, marmore: 7, granito: 8, ardosia: 9, concreto: 10, barro: 11, esmalte: 12, chapa: 13 };
+export const K = { madeira: 1, compensado: 2, mdf: 3, trama: 4, pelo: 5, couro: 6, marmore: 7, granito: 8, ardosia: 9, concreto: 10, barro: 11, esmalte: 12, chapa: 13, velha: 14, usado: 15 };
 const COMMON = /* glsl */`
 #include <common>
 varying vec3 vPm; varying vec3 vNm;
@@ -60,6 +60,23 @@ vec3 material(vec3 base) { // (a cor já chega ajustada à luz do estúdio)
     vec2 g = w.y > .5 ? q.xz : w.x > .5 ? q.yz : q.xy; float a = fb(vec3(g * .012, 2.)), sc = 0., pw = max(px, .12);
     for (int i = 0; i < 6; i++) { float k = float(i), t = k * 1.93 + .28, L = 34. + k * 13.; vec2 r = vec2(g.x * cos(t) - g.y * sin(t), g.x * sin(t) + g.y * cos(t)) + k * 17.3; r.y += sin(r.x * .013 + k) * 3.; vec2 id = floor(r / vec2(L, L * .3)), f = r - (id + .5) * vec2(L, L * .3); float h = fract(sin(dot(id, vec2(127.1, 311.7)) + k * 7.) * 4375.85), h2 = fract(h * 91.7), y = abs(f.y - (h - .5) * L * .22); sc += (1. - smoothstep(0., pw * 1.4, y)) * (.12 / pw) * smoothstep(.5, .1, abs(f.x) / L / (.35 + h2 * .65)) * step(.45, h2) * (.5 + h); }
     float br = ns(vec3(g.x * .02, g.y * 2.2, 4.)) * fd(px, .5), ox = smoothstep(.6, .72, fb(vec3(g * .035, 21.))); sc = min(1., sc); c = base * (.95 + .1 * a + .06 * br); c = mix(c, base * 1.7, sc * .75); c = mix(c, base * vec3(.7, .6, .5), ox * .22); pR = .06 + ox * .1 - sc * .12;
+  #elif KIND == 14
+    px = max(px, max(0., length(m.xz - uC.xy) - uA.w) * .011); // longe da peça a madeira perde o foco, como numa foto
+    float wo = (ns(vec3(0., 7., q.z * .01)) - .5) * 5., X = (q.x + wo) / uA.x, L = floor(X), fx = (fract(X) - .5) * uA.x, o = h1(vec3(L + 40., 3., 5.)); vec3 g = vec3(q.x + L * 37., 0., q.z + o * 900.);
+    vec2 cc = vec2(fx - (o - .5) * uA.x * .9, 26. + o * 50.) + (vec2(ns(vec3(g.x * .03, 1., g.z * .006)), ns(vec3(g.x * .03, 31., g.z * .006))) - .5) * 60.; float rg = length(cc) / 6.5 + (ns(vec3(g.x * .2, 0., g.z * .02)) - .5) * .8, f = fract(rg), ring = mix(.45, smoothstep(0., .7, f) * (1. - smoothstep(.8, 1., f)), fd(px, .3));
+    float fib = mix(.5, ns(vec3(g.x * .9, 1., g.z * .045)), fd(px, .9)) * .4 + mix(.5, ns(vec3(g.x * 2.3, 2., g.z * .16)), fd(px, 2.3)) * .35 + mix(.5, ns(vec3(g.x * 4.6, 5., g.z * .5)), fd(px, 4.6)) * .25, big = fb(vec3(g.x * .035, 4., g.z * .008)), mid = mix(.5, ns(vec3(g.x * .34, 6., g.z * .022)), fd(px, .5));
+    float ra = abs(ns(vec3(g.x * .17, 9., g.z * .006)) * 2. - 1.), rm = smoothstep(.5, .72, ns(vec3(g.x * .05, 13., g.z * .012))), cr = (1. - smoothstep(0., .045 + px * .1, ra)) * rm * mix(.35, 1., fd(px, .3)), gp = 1. - smoothstep(.9, 2. + px, uA.x * .5 - abs(fx));
+    float ol = smoothstep(.55, .62, fb(vec3(q.x * .016 + 3., 21., q.z * .011))) * uA.z, we = smoothstep(.35, .75, nr(vec3(q.x * .045, 33., q.z * .018))), sp = smoothstep(.6, 1., nr(vec3(q.x * .17, 3., q.z * .11))) * uA.z, po = smoothstep(.7, .85, ns(vec3(q.x * 1.9, 8., q.z * .11))) * fd(px, 1.9);
+    c = mix(base, dk, clamp(.1 + uA.y * ring * .4 + (fib - .5) * 1.1 + (mid - .5) * .6 + (.54 - big) * 1.3 + po * .35, 0., 1.)); c *= .74 + .42 * o; c = mix(c, vec3(dot(c, vec3(.3, .6, .1))) * vec3(1.25, 1.2, 1.12), we * .45); c = mix(c, dk * .22, max(cr, gp) * .93); c = mix(c, c * vec3(.3, .28, .27), max(ol, sp * .8));
+    pH = (-(cr * .9 + gp * 2.) + (fib - .5) * .3 + (mid - .5) * .2 - po * .08) * uE; pR = (fib - .5) * .2 + .08 - ol * .4;
+  #elif KIND == 15
+    float u = uA.x, fl = smoothstep(.3, .45, abs((uAx * vNm).z)), s = mix(m.z, length(m.xy), fl), lf = clamp(log2(.42 / max(px, 1e-4)), -2., 4.), i0 = floor(lf), f0 = exp2(i0); // linhas de torno na escala de um ponto da tela: o brilho em cone nunca some
+    float a = mix(ns(vec3(s * f0, m.xy * .3)), ns(vec3(s * f0 * 2., m.xy * .3 + 9.)), lf - i0) - .5, lg = ns(vec3(s * 1.7, 3., 8.)) - .5, md = fb(m * .22 + 3.), fi = nr(m * 1.1 + 5.);
+    vec2 g = w.y > .5 ? m.xz : w.x > .5 ? m.yz + 31. : m.xy + 77.; float sc = 0., pw = max(px, .035);
+    for (int i = 0; i < 5; i++) { float k = float(i), t = k * 2.17 + .4, L = 5. + k * 2.6; vec2 r = vec2(g.x * cos(t) - g.y * sin(t), g.x * sin(t) + g.y * cos(t)) + k * 17.3; r.y += sin(r.x * .2 + k) * .5; vec2 id = floor(r / vec2(L, L * .4)), f = r - (id + .5) * vec2(L, L * .4); float h = fract(sin(dot(id, vec2(127.1, 311.7)) + k * 7.) * 4375.85), h2 = fract(h * 91.7), y = abs(f.y - (h - .5) * L * .25); sc += (1. - smoothstep(0., pw * 1.3, y)) * (.035 / pw) * smoothstep(.5, .15, abs(f.x) / L / (.25 + h2 * .7)) * step(1. - u * .75, h2) * (.5 + h); }
+    sc = min(1., sc); float pt = smoothstep(.72, .86, nr(m * 2.1 + 41.)) * smoothstep(.45, .65, ns(m * .35 + 9.)) * u * fd(px, 2.6), su = smoothstep(.5, .72, md) * u, fe = smoothstep(.55, 1., u) * smoothstep(.62, .76, fb(m * .5 + 19.)) * smoothstep(.4, .7, fi);
+    c = base * (1. + lg * .22 * (.4 + u) + a * .1); c *= 1. - su * .42; c = mix(c, base * vec3(.62, .54, .46), su * .25); c = mix(c, min(vec3(.9), base * 1.5 + .12), sc * .5); c = mix(c, c * .25, pt * .8); c = mix(c, vec3(.17, .065, .025), fe * .75);
+    pH = (a * (.035 + .07 * u) * (1. + 1.4 * fl) / f0 - sc * .02 - pt * .02) * uE; pR = .05 * u + .07 * fl * min(1., u * 3.) + su * .14 + (fi - .5) * .1 * u + fe * .35 - sc * .05;
   #elif KIND == 12
     float a = fb(q * .045), b = fb(q * .2 + 5.); c = base * (.78 + .44 * a) * (.93 + .14 * b); pH = a * .35;
   #endif

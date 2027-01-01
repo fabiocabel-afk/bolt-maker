@@ -8,6 +8,7 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { build } from './mats.js';
 import { initGlow, setLights, halo, active as lights_, poolOn, hasPool } from './glow.js';
 import { makeCena, room } from './cena.js';
+import { quandoPronta } from './fundo.js';
 import { grain } from './tex.js';
 import { toMesh, evalNode, nodeMat } from './geo.js';
 
@@ -41,7 +42,7 @@ export function initScene(canvas) {
   proxyRoot = new THREE.Group(); proxyRoot.matrixAutoUpdate = false; proxy = new THREE.Object3D(); proxy.rotation.order = 'ZYX'; proxyRoot.add(proxy); scene.add(proxyRoot);
   orbit = new OrbitControls(cam, canvas); orbit.enableDamping = true; orbit.dampingFactor = .12; orbit.addEventListener('change', redraw); orbit.target.set(0, 0, 10); orbit.addEventListener('start', () => { held = true; }); orbit.addEventListener('end', () => { held = false; });
   gizmo = new TransformControls(cam, canvas); gizmo.setSize(.95); scene.add(gizmo.getHelper()); gizmo.addEventListener('change', redraw); gizmo.addEventListener('dragging-changed', e => { orbit.enabled = !e.value; });
-  initGlow(R, scene, world); cena = makeCena(R, scene); setBg('claro');
+  quandoPronta(redraw); initGlow(R, scene, world); cena = makeCena(R, scene); setBg('claro');
   new ResizeObserver(resize).observe(canvas.parentElement); resize();
   R.setAnimationLoop(tick);
 }
@@ -70,9 +71,13 @@ let bg = 'claro', gStep = 0;
 export const BG = { claro: '#eceaf0', escuro: '#1c1922', branco: '#ffffff', roxo: '#4a1f6c' };
 export function setBg(b) { bg = BG[b] ? b : 'claro'; scene.background = new THREE.Color(BG[bg]); document.body.style.background = cv.parentElement.style.background = BG[bg]; gStep = 0; shade(); redraw(); }
 export const isDark = () => cn ? cn.dark : bg === 'escuro' || bg === 'roxo';
+const giroCam = () => { const v = cam.position.clone().sub(orbit.target); return Math.atan2(v.x, -v.y); };
+/** O cenário atual tem foto no fundo? */
+export const temFoto = () => !!cn?.foto;
 /** Liga, ajusta ou desliga (null) o cenário de apresentação. */
 export function setCena(c) {
-  const was = cn; cn = cena.set(c); orbit.maxPolarAngle = cn ? 1.53 : Math.PI;
+  const was = cn; cn = cena.set(c); if (cn?.foto && !was?.foto) ang = giroCam(); // BoltMaker: o fundo em foto nasce de frente para a câmera
+  orbit.maxPolarAngle = cn ? 1.53 : Math.PI;
   if (cn) { scene.environment = cn.env; scene.environmentIntensity = cn.ei; scene.background = cn.bg || cn.env; scene.backgroundBlurriness = cn.blur; scene.backgroundIntensity = cn.ei; scene.environmentRotation.set(0, 0, cn.rot); scene.backgroundRotation.set(0, 0, cn.rot); key.color.copy(cn.key); key.intensity = cn.ki; key.shadow.radius = cn.soft; floor.visible = !cena.bench || cn.base; floor.material.opacity = cn.base ? .3 : cn.sh; applySpin(); const p = '#' + (cn.bg || new THREE.Color(cn.dark ? '#121118' : '#8f8a86')).getHexString(); document.body.style.background = cv.parentElement.style.background = p; }
   else if (was) { spin = ang = 0; scene.environment = envT; scene.backgroundBlurriness = 0; scene.backgroundIntensity = 1; scene.environmentRotation.set(0, 0, 0); scene.backgroundRotation.set(0, 0, 0); key.color.set('#fff'); key.shadow.radius = 5; floor.visible = true; setBg(bg); setAmb(amb * 100); }
   if (grid) grid.visible = gridOn && !cn; if (cn || was) { lights(); emit(); } redraw();
@@ -128,7 +133,7 @@ export function sync(nodes, imgs, q = 1) {
 }
 export function bounds(ids) { const b = new THREE.Box3(); for (const [id, o] of objs) if ((!ids || ids.includes(id)) && (ids || ((o.visible || peds?.hide.includes(id)) && !o.userData.img)) && o.geometry.attributes.position?.count) b.union(new THREE.Box3().setFromObject(o, true)); return b; }
 let ultB = null;
-function lights() { const b = ultB = bounds(), c = b.isEmpty() ? new THREE.Vector3() : b.getCenter(new THREE.Vector3()), r = b.isEmpty() ? 50 : Math.max(cn ? 1 : 10, b.getSize(new THREE.Vector3()).length() / 2); key.target.position.copy(c); key.position.copy(c).add(cn ? cn.dir.clone().multiplyScalar(r * 4) : new THREE.Vector3(-.55, -.7, 1.6).multiplyScalar(r * 2.2)); const q = cn ? r * Math.min(3.4, 1.5 + .45 / Math.tan(Math.asin(Math.max(.12, cn.dir.z)))) : r * 1.5, z0 = 0; if (cn) { const O = new THREE.Vector3(), hf = b.isEmpty() ? [r * .6, r * .6] : [Math.max(-b.min.x, b.max.x), Math.max(-b.min.y, b.max.y)]; bs = cena.place(c, z0, r, hf, cena.base && doc_circ() ? topRad(O, hf) : 0); touchd = true; if (bs) { bs.c = O; bs.z = z0; } } else bs = null; const Q = bs ? Math.max(q, Math.min(q * 6, bs.h * 1.15 + Math.hypot(c.x, c.y))) : q; keyC.copy(c); keyD = r * 4; if (ang) applySpin(); const s = key.shadow.camera; s.left = s.bottom = -Q; s.right = s.top = Q; s.near = r * .1; s.far = r * 8 + (bs ? bs.h * 2 : 0); s.updateProjectionMatrix(); key.shadow.normalBias = r * .004; floor.scale.setScalar(Math.max(r, bs ? bs.h * .3 : 0) * 30); floor.position.set(c.x, c.y, z0 - .03 - (bs ? bs.t : 0)); }
+function lights() { const b = ultB = bounds(), c = b.isEmpty() ? new THREE.Vector3() : b.getCenter(new THREE.Vector3()), r = b.isEmpty() ? 50 : Math.max(cn ? 1 : 10, b.getSize(new THREE.Vector3()).length() / 2); key.target.position.copy(c); key.position.copy(c).add(cn ? cn.dir.clone().multiplyScalar(r * 4) : new THREE.Vector3(-.55, -.7, 1.6).multiplyScalar(r * 2.2)); const q = cn ? r * Math.min(3.4, 1.5 + .45 / Math.tan(Math.asin(Math.max(.12, cn.dir.z)))) : r * 1.5, z0 = 0; if (cn) { const O = new THREE.Vector3(), hf = b.isEmpty() ? [r * .6, r * .6] : [Math.max(-b.min.x, b.max.x), Math.max(-b.min.y, b.max.y)]; bs = cena.place(c, z0, r, hf, cena.base && doc_circ() ? topRad(O, hf) : 0, ang); if (cn.foto) cena.fundo?.userData.gira(ang); touchd = true; if (bs) { bs.c = O; bs.z = z0; } } else bs = null; const Q = bs ? Math.max(q, Math.min(q * 6, bs.h * 1.15 + Math.hypot(c.x, c.y))) : q; keyC.copy(c); keyD = r * 4; if (ang) applySpin(); const s = key.shadow.camera; s.left = s.bottom = -Q; s.right = s.top = Q; s.near = r * .1; s.far = r * 8 + (bs ? bs.h * 2 : 0); s.updateProjectionMatrix(); key.shadow.normalBias = r * .004; floor.scale.setScalar(Math.max(r, bs ? bs.h * .3 : 0) * 30); floor.position.set(c.x, c.y, z0 - .03 - (bs ? bs.t : 0)); }
 const withBase = b => b.clone().union(new THREE.Box3(new THREE.Vector3(bs.c.x - bs.box[0], bs.c.y - bs.box[1], bs.z - bs.t), new THREE.Vector3(bs.c.x + bs.box[0], bs.c.y + bs.box[1], bs.z)));
 const VR = { frente: [0, 0], direita: [2, Math.PI / 2], tras: [2, Math.PI], esquerda: [2, -Math.PI / 2], topo: [0, -Math.PI / 2] };
 export const matRef = v => v === 'topo' ? new THREE.Matrix4().makeRotationX(-Math.PI / 2) : new THREE.Matrix4().makeRotationZ(VR[v]?.[1] || 0);
@@ -274,7 +279,7 @@ export function olha(az, el, luz = true) { const a = az * Math.PI / 180, e = Mat
 /** Tudo o que a foto realista precisa, já com a câmera da imagem final. */
 export function photoScene(w, h, exact) {
   const im = world.children.filter(o => o.userData.img && o.visible); im.forEach(o => { o.visible = false; }); const pos = cam.position.clone(), tg = orbit.target.clone(); aim(w, h, false, exact); if (cena.slab) cena.slab.updateMatrixWorld(true);
-  const b = bounds(), solid = !cn || !!cn.bg, c = cena.on, dir = key.position.clone().sub(key.target.position).normalize(), bgc = solid ? scene.background.clone() : new THREE.Color(0), o = { w, h, solid, bg: bgc.toArray(), blur: cn?.blur || 0, ei: scene.environmentIntensity, rot: scene.environmentRotation.z, room: cn ? room(c.l, c.t) : studio(), key: { dir, color: key.color.clone().multiplyScalar(key.intensity).toArray(), ang: (cn ? .5 + c.s * .13 : 7) * Math.PI / 180 }, floor: floor.visible ? floor.position.z : null, meshes: [...world.children.filter(m => m.visible && m.geometry.attributes.position?.count), ...(cena.slab ? [cena.slab] : [])], r: Math.max(1, b.getSize(new THREE.Vector3()).length() / 2), eye: cam.position.clone(), inv: cam.matrixWorld.clone().multiply(cam.projectionMatrixInverse), fov: cam.fov * Math.PI / 180, halo: null };
+  const b = bounds(), solid = !cn || !!cn.bg, c = cena.on, dir = key.position.clone().sub(key.target.position).normalize(), bgc = solid ? scene.background.clone() : new THREE.Color(0), o = { w, h, solid, bg: bgc.toArray(), blur: cn?.blur || 0, ei: scene.environmentIntensity, rot: scene.environmentRotation.z, room: cn ? room(c.l, c.t, cena.foto) : studio(), key: { dir, color: key.color.clone().multiplyScalar(key.intensity).toArray(), ang: (cn ? .5 + c.s * .13 : 7) * Math.PI / 180 }, floor: floor.visible ? floor.position.z : null, meshes: [...world.children.filter(m => m.visible && m.geometry.attributes.position?.count), ...(cena.slab ? [cena.slab] : []), ...(cena.cav ? [cena.cav] : [])], fundo: cena.fundo ? cena.fundo.userData.congela(cam, scene.environmentRotation.z) : null, r: Math.max(1, b.getSize(new THREE.Vector3()).length() / 2), eye: cam.position.clone(), inv: cam.matrixWorld.clone().multiply(cam.projectionMatrixInverse), fov: cam.fov * Math.PI / 180, halo: null };
   if (lights_) { const s = Math.min(1, 1024 / Math.max(w, h)), hw = Math.round(w * s), hh = Math.round(h * s), pr = R.getPixelRatio(), k = document.createElement('canvas'); k.width = hw; k.height = hh; R.setPixelRatio(1); R.setSize(hw, hh, false); const cc = R.getClearColor(new THREE.Color()), ca = R.getClearAlpha(); R.setClearColor(0, 1); R.clear(); halo(cam); k.getContext('2d').drawImage(R.domElement, 0, 0); R.setClearColor(cc, ca); R.setPixelRatio(pr); o.halo = k; }
   im.forEach(q => { q.visible = true; }); cam.position.copy(pos); orbit.target.copy(tg); cam.fov = FOV; resize(); orbit.update(); redraw(); return o;
 }

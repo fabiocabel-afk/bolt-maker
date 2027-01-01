@@ -1,7 +1,7 @@
 // Desenho técnico com medidas, ficha do produto e arquivo zip.
 import * as THREE from 'three';
 import * as G from './motor/geo.js';
-import { partes, fiel, ACAB } from './montar.js';
+import { partes, fiel, podeGravar, ACAB } from './montar.js';
 import { MOD, TIPOS, acha, norma, comps } from './pecas.js';
 import { fmt } from './num.js';
 const ENC = { allen: 'Allen', phillips: 'Phillips', fenda: 'Fenda', torx: 'Torx' };
@@ -15,7 +15,7 @@ export function specs(q) {
   if (q.t === 'parafuso') { mm('Comprimento', p.l); if (p.lr <= 0) o.push(['Rosca', 'Sem rosca']); else if (p.lr < p.l - (p.cab === 'esc' ? p.hk : 0) - p.passo * 1.6) mm('Comprimento da rosca', p.lr); else o.push(['Rosca', 'Total']); mm('Passo da rosca', p.passo); if (p.cab !== 'nenhuma') { mm(['sext', 'quad'].includes(p.cab) ? 'Chave (entre faces)' : 'Diâmetro da cabeça', p.hs); if (p.cab !== 'bola') mm('Altura da cabeça', p.hk); if (p.fd > 0 && ['sext', 'quad', 'cil'].includes(p.cab)) mm('Diâmetro da flange', p.fd); } if (p.enc !== 'nenhum') o.push(['Encaixe', ENC[p.enc] + (p.enc === 'allen' || p.enc === 'fenda' ? ` ${fmt(p.es)} mm` : '')]); if (p.ponta !== 'reta') o.push(['Ponta', p.ponta === 'agulha' ? 'Agulha' : 'Broca']); }
   if (q.t === 'porca') { mm('Passo da rosca', p.passo); mm(p.mp === 'borb' ? 'Diâmetro do corpo' : 'Chave (entre faces)', p.s); mm(p.mp === 'borb' ? 'Altura do corpo' : 'Altura', p.z); if (p.mp === 'flange') mm('Diâmetro da flange', p.fd); if (p.mp === 'borb') { mm('Largura das asas', p.la); mm('Altura das asas', p.ha); } }
   if (q.t === 'arruela') { mm('Diâmetro do furo', p.di); mm(p.ma === 'quad' ? 'Lado' : 'Diâmetro externo', p.de); mm('Espessura', p.h); if (p.ma === 'prato') mm('Altura total', p.ho); }
-  if (p.rs === 'esq') o.push(['Sentido da rosca', 'Esquerda']); o.push(['Acabamento', q.ac === 'x' ? 'Personalizado' : ACAB[q.ac][0]]); const f = q.ficha || {}; if (f.classe) o.push(['Classe', f.classe]); if (f.mat) o.push(['Material', f.mat]); return o;
+  if (p.rs === 'esq') o.push(['Sentido da rosca', 'Esquerda']); o.push(['Acabamento', q.ac === 'x' ? 'Personalizado' : ACAB[q.ac][0]]); const f = q.ficha || {}; if (f.classe) o.push(['Classe', f.classe]); const gv = podeGravar(q) ? [q.marca?.a, q.marca?.b].filter(x => x?.trim()).join(' e ') : ''; if (gv) o.push(['Gravação na cabeça', gv]); if (f.mat) o.push(['Material', f.mat]); return o;
 }
 /** Traço a partir do relevo: contorno e quinas saem comparando a direção e a distância de cada ponto. */
 function tinta(L, vistas) {

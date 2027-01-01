@@ -18,7 +18,7 @@ export const MATS = {
   pinus: { f: 'mad', n: 'Pinus', c: '#e0bd88', b: 35, p: W(5.5, .75, .35, 0, 26, '#b27a3e') }, carvalho: { f: 'mad', n: 'Carvalho', c: '#c6a074', b: 35, p: W(3.4, .5, .6, .75, 20, '#80592f') },
   freijo: { f: 'mad', n: 'Freijó', c: '#b88d5b', b: 35, p: W(4.2, .55, .6, .45, 30, '#74502b') }, nogueira: { f: 'mad', n: 'Nogueira', c: '#855b3f', b: 38, p: W(4.6, .7, .55, .4, 34, '#3d2517') },
   imbuia: { f: 'mad', n: 'Imbuia', c: '#765135', b: 38, p: W(3.8, .85, .5, .3, 62, '#2c1a0f') }, mogno: { f: 'mad', n: 'Mogno', c: '#97502f', b: 42, p: W(7.5, .4, .7, .5, 24, '#532114') },
-  ipe: { f: 'mad', n: 'Ipê', c: '#7a5a36', b: 38, p: W(2.4, .4, .75, .35, 18, '#3f2d18') }, mdf: { f: 'mad', n: 'MDF cru', c: '#bb986c', b: 18, p: { k: K.mdf } }, compensado: { f: 'mad', n: 'Compensado', c: '#dcbd90', b: 28, p: W(8, .45, .45, .1, 40, '#a47a48', K.compensado) },
+  ipe: { f: 'mad', n: 'Ipê', c: '#7a5a36', b: 38, p: W(2.4, .4, .75, .35, 18, '#3f2d18') }, mdf: { f: 'mad', n: 'MDF cru', c: '#bb986c', b: 18, p: { k: K.mdf } }, velha: { f: 'mad', n: 'Madeira de oficina', c: '#b08a62', b: 42, p: { k: K.velha, a: [170, .5, .5, 1e6], d: '#3a2415', rel: 1 } }, compensado: { f: 'mad', n: 'Compensado', c: '#dcbd90', b: 28, p: W(8, .45, .45, .1, 40, '#a47a48', K.compensado) },
   algodao: { f: 'tec', n: 'Algodão', c: '#ece7dc', b: 8, p: { k: K.trama, a: [.55, 2, .35, 0] }, sh: .25 }, linho: { f: 'tec', n: 'Linho', c: '#d3c5a4', b: 10, p: { k: K.trama, a: [.8, 2, 1, 0] }, sh: .2 }, jeans: { f: 'tec', n: 'Jeans', c: '#2f4a78', b: 8, p: { k: K.trama, a: [.62, 3, .7, 0], d: '#c9d2de' }, sh: .15 },
   veludo: { f: 'tec', n: 'Veludo', c: '#7a1f3d', b: 12, p: { k: K.pelo, a: [.18, .3, .03, 0] }, sh: 1 }, feltro: { f: 'tec', n: 'Feltro', c: '#5b7f73', b: 4, p: { k: K.pelo, a: [.42, .12, .22, 0] }, sh: .4 },
   couroliso: { f: 'cou', n: 'Couro liso', c: '#7a4325', b: 52, p: { k: K.couro, a: [.85, .035, .22, 0] } }, courogran: { f: 'cou', n: 'Couro granulado', c: '#2f2622', b: 42, p: { k: K.couro, a: [1.7, .16, .5, 0] } }, camurca: { f: 'cou', n: 'Camurça', c: '#a67a4c', b: 4, p: { k: K.pelo, a: [.26, .28, .08, 0] }, sh: .55 },
@@ -69,6 +69,7 @@ export function build(mt, size, dims = [3, 2, 1], ctx = {}) {
   if (['mad', 'tec', 'cou', 'ped', 'cer'].includes(d.f)) o.color = col.clone().multiplyScalar(LUZ); // o estúdio é bem claro: sem isto as cores lavam
   if (d.f === 'luz') { o.roughness = Math.max(.08, rough); if (d.scr) { o.roughness = .12; o.clearcoat = 1; o.clearcoatRoughness = .04; } return lit(new THREE.MeshPhysicalMaterial(o), mt, d, { dims, box: { min: dims.map(v => -v / 2), max: dims.map(v => v / 2) }, ...ctx }); }
   const m = new THREE.MeshPhysicalMaterial(o); if (d.p) return procedural(m, d.p, mt, d.c, grain(dims, mt.dv));
+  const gasto = () => { const D = [...dims].sort((a, b) => b - a), e = 100 * Math.min(3, Math.max(.3, Math.pow(D[1] / 20, .8))); return procedural(m, { k: K.usado, a: [mt.us / 100, 0, 0, 0] }, { ...mt, e }, mt.c, [0, 1, 2]); }; // BoltMaker: marcas de torno e de uso, em volta do eixo da peça
   if (d.tex) { m.userData.tex = d.tex; m.normalMap = normalTex(d.tex); const s = d.tex === 'flake' ? .22 : d.tex === 'brush' ? .5 : .45; m.normalScale.set(s, s); }
-  return m;
+  return d.f === 'metal' && mt.us > 0 ? gasto() : m;
 }

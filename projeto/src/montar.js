@@ -15,10 +15,13 @@ export const ANG = {
 ANG.arruela = ANG.porca;
 const TIPO = { parafuso: 'pf', porca: 'pc', arruela: 'ar' }, rad = Math.PI / 180, NYLON = { m: 'pace', c: '#e9e4d6', b: 45 };
 export const podeKit = q => q.t === 'parafuso' && ['mm', 'un'].includes(acha(q.mod, q.bit)?.fx) && !['prisio'].includes(q.mod);
+/** Só cabeça de topo plano e sem encaixe tem lugar para letras. */
+export const podeGravar = q => q.t === 'parafuso' && ['sext', 'quad', 'cil'].includes(q.p.cab) && q.p.enc === 'nenhum';
 /** Peças em posição de fábrica: eixo Z, apoio da cabeça em z = 0 e a ponta para baixo. */
 export function partes(q) {
   const L = [], pe = (id, t, p, mat, z = 0, v = 0) => L.push({ id, t, p, mat, z, v }), nut = (id, p, mat, z, v) => { pe(id, 'pc', p, mat, z, v); if (p.mp === 'auto') pe(id + 'n', 'ny', p, NYLON, z, v); };
-  if (q.t !== 'porca') pe('corpo', TIPO[q.t], q.p, q.mat); else nut('corpo', q.p, q.mat, 0);
+  const mat = q.us > 0 ? { ...q.mat, us: q.us } : q.mat, gv = podeGravar(q) && (q.marca?.a || q.marca?.b) ? { gv: [q.marca.a, q.marca.b] } : {}; q = { ...q, mat };
+  if (q.t !== 'porca') pe('corpo', TIPO[q.t], { ...q.p, ...gv }, q.mat); else nut('corpo', q.p, q.mat, 0);
   if (podeKit(q) && q.kit) { const un = acha(q.mod, q.bit).fx === 'un', po = un || !q.kit.po ? 'p934' : q.kit.po, mp = medidas(acha(po, q.bit) ? po : 'p934', q.bit), a = medidas('a125', q.bit), s = medidas('a127', q.bit); let z = -q.p.l + 2 * q.p.passo; if (q.kit.po) { nut('po', { ...mp, d: q.p.d, passo: q.p.passo, rp: q.p.rp, rs: q.p.rs }, q.mat, z + mp.z, 1); z += mp.z; } if (q.kit.ap) { pe('ap', 'ar', { ...s, ab: s.h * .12 }, q.mat, z); z += s.h * 1.12; } if (q.kit.al) { pe('al', 'ar', a, q.mat, z); z += a.h; } if (z > .01) L.aviso = 'O parafuso é curto demais para estes acompanhantes.'; }
   return L;
 }

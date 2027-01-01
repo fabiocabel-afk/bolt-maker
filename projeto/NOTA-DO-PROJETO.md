@@ -8,19 +8,27 @@ Aplicativo web (PWA) em português que cria **parafusos, porcas e arruelas em 3D
 
 Nasceu do ProductMaker (modelador 3D do mesmo dono, repositório `fabiocabel-afk/product-maker`), que segue em outra conversa. Os dois são **independentes**: o motor foi copiado, e mudar um não muda o outro. Não altere o repositório do ProductMaker a partir daqui.
 
-Versão atual: 1.0.0 (31/12/2026). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
+Versão atual: 1.1.0 (31/12/2026). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
 
 ## O que o dono pediu, nas palavras do pedido
 
 - Um aplicativo exclusivo para criar parafusos, arruelas e porcas do começo ao fim, e gerar imagens em ângulos.
 - Ele já tem outro app de catálogo de parafusos, feito com o Gemini, em que criar cada item é muito difícil. **Vai compartilhar esse catálogo** (onde preenche informações e medidas) para ser corrigido ou integrado.
-- **Vai mandar a foto da bancada**: um almoxarifado bem envelhecido, que deve ser o cenário das imagens.
+- Bancada de almoxarifado bem envelhecida como cenário. Mandou 13 imagens de referência (a maioria parece feita por IA): madeira gasta, cavacos, prateleiras desfocadas, metal com linhas de torno, "STEEL 8.8" gravado.
+- O app precisa criar **qualquer tipo de parafuso**: medida, altura, cabeça, pescoço, conexão, ponta; com ficha técnica no fim.
+- Os exemplos ficam sempre presentes. Quem altera um exemplo salva como projeto novo.
+- Quer o **catálogo em PDF** (escolher itens e ordem, bem estilizado) e o **material técnico para enviar à produção**. O app antigo só guarda 3 fotos e medidas digitadas à mão, e exporta o PDF.
+- O cunhado trabalha na fábrica dessas peças. Duas são pretas e sem nome certo: uma esfera com sextavado e rosca (parece pino esférico) e uma esfera oca com haste (parece o soquete dela). Nome, medidas e tratamento a confirmar com ele.
 
 ## O que falta, na ordem provável
 
-1. **Bancada do almoxarifado envelhecido**, a partir da foto. Hoje existe uma provisória ("Almoxarifado", chapa de aço), em `src/motor/cena.js` (`BENCH`, `LIGHT`, `room`) com textura em `src/motor/tex.js`.
-2. **Receber o catálogo antigo**: ver o formato, decidir entre importar os itens ou integrar. O caminho de entrada de dados é `limpa()` em `src/main.js`; cada item precisa pelo menos de `mod`, `bit` e `p.l`.
-3. Ideias ainda não pedidas: gerar as imagens de várias peças de uma vez, folha com várias peças, vídeo girando (o ProductMaker já tem), mais modelos, marcação na cabeça (8.8), rosca fina.
+1. Feito na 1.1.0: fundo em foto, madeira de oficina, marcas de uso e gravação na cabeça. Falta trocar a foto do fundo pelas fotos reais do almoxarifado (dia, tarde e noite), quando ele mandar.
+2. **Montagem por trechos** (cabeça, pescoço, sextavado, corpo, rosca, esfera, cavidade, furo, ponta, em qualquer ordem), com o pino esférico como primeiro teste. Peças dobradas ficam para depois.
+3. Exemplos fixos e projetos.
+4. Ficha técnica completa e PDF para a produção. Tolerâncias: quem define é a fábrica.
+5. Catálogo em PDF, com escolha e ordem dos itens, neste mesmo app.
+6. **Receber o catálogo antigo**: ver o formato, decidir entre importar os itens ou integrar. O caminho de entrada de dados é `limpa()` em `src/main.js`; cada item precisa pelo menos de `mod`, `bit` e `p.l`.
+7. Ideias ainda não pedidas: gerar as imagens de várias peças de uma vez, vídeo girando (o ProductMaker já tem), rosca fina, quinas gastas.
 
 ## Como o dono trabalha
 
@@ -28,7 +36,7 @@ Versão atual: 1.0.0 (31/12/2026). "BoltMaker" é um nome provisório: para troc
 - Quer entregas completas e **testadas antes de publicar**. Erro de salvamento é gravíssimo.
 - Ideia nova: responder com orientação e uma pergunta de aprovação; aprovado, construir, testar, publicar, conferir no ar e explicar, com os limites ditos com honestidade.
 - Padrões de todos os apps dele: roxo `#642a90` como cor principal; ícones próprios e sólidos, sem emoji; cartões compridos, um por linha; o botão voltar do celular fecha uma etapa por vez e só no fim pergunta se quer sair; aviso de versão nova com "Atualizar agora" e versão visível embaixo; imagem de prévia ao compartilhar o link (Open Graph).
-- Publicar no GitHub só com autorização dele para este repositório. A permissão dada ao ProductMaker não vale automaticamente aqui.
+- Em 31/12/2026 ele pediu para editar dentro deste repositório e autorizou a 1.1.0. Cada etapa nova: propor, ele aprova, construir, testar e publicar.
 
 ## Pastas
 
@@ -44,11 +52,12 @@ Na raiz do repositório fica o **site pronto** (o que o GitHub Pages mostra). O 
 | `src/main.js` | a tela, o histórico, o salvamento, as imagens e a atualização |
 | `src/guarda.js` | catálogo no aparelho (IndexedDB `boltmaker`, tabela `pecas`) |
 | `src/motor/` | cópia do motor do ProductMaker 1.22.0. As mudanças feitas aqui estão marcadas com "BoltMaker" |
+| `src/motor/fundo.js` e `almox.webp` | a foto do fundo, o desfoque e as cores de dia, tarde e noite (`DIA`). Para trocar a foto, substitua `almox.webp` (só prateleiras, sem mesa nem peça, bem larga); se a proporção mudar, acerte `uA` e o 1408 |
 | `pub/` | ícones, fontes, prévia e `modelos.webp` (miniaturas dos modelos, na ordem de `MOD`) |
 
 ## Como a peça é guardada
 
-`{ t, mod, bit, p, ac, mat, kit, pose, cen, nome, meu, cod, ficha }`: tipo, modelo, medida, medidas em **milímetros**, acabamento, material, acompanhantes, posição, cenário, nome, se o nome foi escolhido pela pessoa, código e dados da ficha. Parafuso: eixo Z, apoio da cabeça em z = 0 e ponta em z = -l; na cabeça escareada, o topo é z = 0. Tudo o que vem de arquivo passa por `limpa()`. **Campos novos precisam entrar em `limpa()`**, senão somem ao reabrir.
+`{ t, mod, bit, p, ac, mat, us, marca, kit, pose, cen, nome, meu, cod, ficha }`: tipo, modelo, medida, medidas em **milímetros**, acabamento, material, acompanhantes, posição, cenário, nome, se o nome foi escolhido pela pessoa, código e dados da ficha. Parafuso: eixo Z, apoio da cabeça em z = 0 e ponta em z = -l; na cabeça escareada, o topo é z = 0. `us` = marcas de uso (0 a 100); `marca` = letras da cabeça, `a` em cima e `b` embaixo; `cen.cv` = sujeira da bancada. Peça da 1.0.0 abre com `us` 0 e sem letras. Tudo o que vem de arquivo passa por `limpa()`. **Campos novos precisam entrar em `limpa()`**, senão somem ao reabrir.
 
 ## Montar, testar e publicar
 
@@ -66,7 +75,9 @@ bash testes/tudo.sh       # precisa do Chrome (variável CHROME para outro camin
 
 `bash testes/pacote.sh` monta o zip com a mesma organização do repositório. `node testes/desenhos.mjs` gera o desenho com medidas dos 35 modelos em `/tmp/des`, para conferir a olho. Não rode dois testes de tela ao mesmo tempo: usam a mesma porta (8124).
 
-Testado na entrega: 378 combinações de modelo e medida (2014 verificações), 69 verificações de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
+`node testes/olho.mjs pasta lista.json` gera imagens de conferência (peça, ângulo, cenário).
+
+Testado na entrega da 1.1.0: 378 combinações de modelo e medida (2021 verificações), 86 verificações de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
 
 ## Medidas: o que foi conferido
 
@@ -79,6 +90,8 @@ Aproximações de propósito: tamanho do Phillips, perfil da rosca de chapa e ma
 ## Cuidados
 
 - Desenho pesado do 3D só acontece quando algo muda (`desenha`). `aoVivo` usa qualidade de rascunho enquanto a pessoa arrasta.
+- Com fundo em foto, a mesa e as prateleiras giram junto com o ângulo da foto (`ang`), para a borda da mesa sair sempre reta. A placa do fundo é desenhada por último, só onde a mesa não cobre.
+- Textura nova precisa funcionar nos dois desenhos: ao vivo (`procedural`) e calculado (`TEXGL`). É a mesma fórmula, mas confira as duas imagens.
 - A cabeça entra 0,02 mm no corpo, para nunca sobrar um vão invisível que quebraria o STL.
 - As imagens trocam a posição da peça só durante a foto (`poseT`) e devolvem no fim, inclusive em erro.
 - Os endereços da imagem de prévia são absolutos: se o repositório não se chamar `bolt-maker`, mude `endereco` em `config.json`, monte de novo e publique.
