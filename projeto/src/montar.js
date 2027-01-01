@@ -13,7 +13,7 @@ export const ANG = {
   parafuso: { persp: ['Perspectiva', 'deit', 28, 26], perfil: ['Perfil', 'deit', 0, 0], cabeca: ['Cabeça', 'cima', 0, 89.95], tcab: ['Cabeça em destaque', 'deit', -52, 24], tponta: ['Ponta em destaque', 'deit', 52, 24], pe: ['Em pé', 'baixo', 30, 16], pecab: ['Em pé, vista de cima', 'cima', 30, 42], ponta: ['Ponta de frente', 'baixo', 0, 89.95] },
   porca: { persp: ['Perspectiva', 'deit', 30, 34], topo: ['Topo', 'deit', 0, 89.95], perfil: ['Perfil', 'deit', 0, 0], lado: ['Perfil da quina', 'deit', 90, 0], pe: ['Em pé', 'pe', 28, 14], frente: ['Em pé, de frente', 'pe', 0, 0] }
 };
-ANG.arruela = ANG.porca; POSES.especial = POSES.parafuso; ANG.especial = { persp: ANG.parafuso.persp, perfil: ANG.parafuso.perfil, cima: ['Vista de cima', 'deit', 0, 89.95], ...ANG.parafuso };
+ANG.arruela = ANG.porca; POSES.especial = POSES.parafuso; ANG.especial = { persp: ANG.parafuso.persp, perfil: ANG.parafuso.perfil, cima: ['Vista de cima', 'deit', 0, 89.95], ...ANG.parafuso, pe: ['Em pé', 'cima', 30, 16] };
 const TIPO = { parafuso: 'pf', porca: 'pc', arruela: 'ar', especial: 'tr' }, rad = Math.PI / 180, NYLON = { m: 'pace', c: '#e9e4d6', b: 45 };
 export const podeKit = q => q.t === 'parafuso' && ['mm', 'un'].includes(acha(q.mod, q.bit)?.fx) && !['prisio'].includes(q.mod);
 /** Só cabeça de topo plano e sem encaixe tem lugar para letras. */

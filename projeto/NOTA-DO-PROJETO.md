@@ -8,7 +8,7 @@ Aplicativo web (PWA) em português que cria **parafusos, porcas e arruelas em 3D
 
 Nasceu do ProductMaker (modelador 3D do mesmo dono, repositório `fabiocabel-afk/product-maker`), que segue em outra conversa. Os dois são **independentes**: o motor foi copiado, e mudar um não muda o outro. Não altere o repositório do ProductMaker a partir daqui.
 
-Versão atual: 1.2.0 (01/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
+Versão atual: 1.3.0 (01/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
 
 ## O que o dono pediu, nas palavras do pedido
 
@@ -22,10 +22,10 @@ Versão atual: 1.2.0 (01/01/2027). "BoltMaker" é um nome provisório: para troc
 
 ## O que falta, na ordem provável
 
-1. Feito na 1.1.0: fundo em foto, madeira de oficina, marcas de uso e gravação na cabeça. Falta trocar a foto do fundo pelas fotos reais do almoxarifado (dia, tarde e noite), quando ele mandar.
+1. Feito na 1.1.0 e na 1.3.0: nove ambientes em foto (imagens de IA que ele mandou), superfícies que combinam, fundo infinito com qualquer superfície, balcão de vidro e folha de projeto com o desenho da peça. Ideias deixadas de fora: lápis, caneta e objetos em volta; quinas gastas; trocar por fotos reais.
 2. Feito na 1.2.0: **montagem por trechos** (aba Especiais). Falta trocar as medidas provisórias do pino esférico, do soquete e da haste pelas reais. Ainda não há peças dobradas (gancho, grampo em U), ponta de broca nos trechos, nem raio de concordância entre trechos.
-3. Exemplos fixos e projetos.
-4. Ficha técnica completa e PDF para a produção. Tolerâncias: quem define é a fábrica.
+3. **Próximo:** exemplos fixos e projetos (marca "Exemplo": quem altera ganha um projeto novo; catálogo separado em Exemplos e Meus projetos).
+4. Ficha técnica completa e PDF para a produção. A folha A3 com legenda já existe em `folha()` (`src/desenho.js`) e serve de base. Tolerâncias: quem define é a fábrica.
 5. Catálogo em PDF, com escolha e ordem dos itens, neste mesmo app.
 6. **Receber o catálogo antigo**: ver o formato, decidir entre importar os itens ou integrar. O caminho de entrada de dados é `limpa()` em `src/main.js`; cada item precisa pelo menos de `mod`, `bit` e `p.l`.
 7. Ideias ainda não pedidas: gerar as imagens de várias peças de uma vez, vídeo girando (o ProductMaker já tem), rosca fina, quinas gastas.
@@ -53,12 +53,13 @@ Na raiz do repositório fica o **site pronto** (o que o GitHub Pages mostra). O 
 | `src/main.js` | a tela, o histórico, o salvamento, as imagens e a atualização |
 | `src/guarda.js` | catálogo no aparelho (IndexedDB `boltmaker`, tabela `pecas`) |
 | `src/motor/` | cópia do motor do ProductMaker 1.22.0. As mudanças feitas aqui estão marcadas com "BoltMaker" |
-| `src/motor/fundo.js` e `almox.webp` | a foto do fundo, o desfoque e as cores de dia, tarde e noite (`DIA`). Para trocar a foto, substitua `almox.webp` (só prateleiras, sem mesa nem peça, bem larga); se a proporção mudar, acerte `uA` e o 1408 |
+| `src/motor/fundo.js` e `pub/amb-*.webp` | os ambientes (`AMB`), o desfoque e as cores de dia, tarde e noite (`DIA`). Cada foto tem 1400 pontos de largura, sem mesa e sem peça. Ambiente novo: arquivo em `pub/`, linha em `AMB` e nome na lista de `src/sw.js` |
+| `pub/vitrine.webp` | bandejas embaixo do balcão de vidro, feitas pelo app com `node testes/vitrine.mjs` |
 | `pub/` | ícones, fontes, prévia e `modelos.webp` (miniaturas dos modelos, na ordem de `MOD`) |
 
 ## Como a peça é guardada
 
-`{ t, mod, bit, p, ac, mat, us, marca, kit, pose, cen, nome, meu, cod, ficha }`: tipo, modelo, medida, medidas em **milímetros**, acabamento, material, acompanhantes, posição, cenário, nome, se o nome foi escolhido pela pessoa, código e dados da ficha. Peça especial (`t: 'especial'`): `p = { tr: [...], fu: [...] }`, sem medida de norma (`bit` vazio); `limpaTr()` confere tudo, e campo novo precisa estar em `p:` e em `f:` do tipo. Topo em z = 0 e uma face do sextavado virada para +X. O comprimento da esfera depende dos vizinhos (`medir`). Parafuso: eixo Z, apoio da cabeça em z = 0 e ponta em z = -l; na cabeça escareada, o topo é z = 0. `us` = marcas de uso (0 a 100); `marca` = letras da cabeça, `a` em cima e `b` embaixo; `cen.cv` = sujeira da bancada. Peça da 1.0.0 abre com `us` 0 e sem letras. Tudo o que vem de arquivo passa por `limpa()`. **Campos novos precisam entrar em `limpa()`**, senão somem ao reabrir.
+`{ t, mod, bit, p, ac, mat, us, marca, kit, pose, cen, nome, meu, cod, ficha }`: tipo, modelo, medida, medidas em **milímetros**, acabamento, material, acompanhantes, posição, cenário, nome, se o nome foi escolhido pela pessoa, código e dados da ficha. Peça especial (`t: 'especial'`): `p = { tr: [...], fu: [...] }`, sem medida de norma (`bit` vazio); `limpaTr()` confere tudo, e campo novo precisa estar em `p:` e em `f:` do tipo. Topo em z = 0 e uma face do sextavado virada para +X. O comprimento da esfera depende dos vizinhos (`medir`). Parafuso: eixo Z, apoio da cabeça em z = 0 e ponta em z = -l; na cabeça escareada, o topo é z = 0. `us` = marcas de uso (0 a 100); `marca` = letras da cabeça, `a` em cima e `b` embaixo; `cen.am` = ambiente (`inf` = fundo infinito, `calc` = luzes desfocadas), `cen.b` = superfície, `cen.fp` = folha de projeto na mesa, `cen.cv` = sujeira. Cenário sem `am` é de versão antiga e `limpaCen()` completa sem mudar a aparência. Peça da 1.0.0 abre com `us` 0 e sem letras. Tudo o que vem de arquivo passa por `limpa()`. **Campos novos precisam entrar em `limpa()`**, senão somem ao reabrir.
 
 ## Montar, testar e publicar
 
@@ -78,7 +79,7 @@ bash testes/tudo.sh       # precisa do Chrome (variável CHROME para outro camin
 
 `node testes/olho.mjs pasta lista.json` gera imagens de conferência (peça, ângulo, cenário).
 
-Testado na entrega da 1.2.0: 378 combinações de modelo e medida mais 112 montagens por trechos (2117 verificações), 109 verificações de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
+Testado na entrega da 1.3.0: 378 combinações de modelo e medida mais 112 montagens por trechos (2117 verificações), 133 verificações de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
 
 ## Medidas: o que foi conferido
 

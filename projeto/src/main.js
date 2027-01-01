@@ -3,12 +3,13 @@ import Module from 'manifold-3d/manifold.js';
 import wasm from 'manifold-3d/manifold.wasm';
 import * as G from './motor/geo.js';
 import * as S from './motor/scene.js';
-import { BENCH, LIGHT, defs } from './motor/cena.js';
+import { BENCH, LIGHT, defs, esperaBandeja, room } from './motor/cena.js';
+import { AMB, esperaFoto } from './motor/fundo.js';
 import { QUAL, startFoto } from './motor/foto.js';
 import * as P from './pecas.js';
 import * as DB from './guarda.js';
 import { nos, ACAB, POSES, ANG, podeKit, podeGravar, fiel } from './montar.js';
-import { desenho, ficha, zip, nomeAuto, normaTxt, compTxt } from './desenho.js';
+import { desenho, folha, ficha, zip, nomeAuto, normaTxt, compTxt } from './desenho.js';
 import { fmt, le } from './num.js';
 import * as TR from './trechos.js';
 import { ic } from './icons.js';
@@ -20,12 +21,12 @@ const pref = (k, v) => { try { if (v === undefined) return localStorage.getItem(
 
 /* ---------- a peça ---------- */
 // q = { t tipo, mod modelo, bit medida, p medidas em mm, ac acabamento, mat material, kit, pose, cen cenário, nome, meu (nome escolhido pela pessoa), cod, ficha }
-let q = null, meta = { id: null, rev: undefined }, hist = [], hi = -1, avisos = [], sheet = null, small = false, aba = 'corpo', ctab = 'banc', dlg = null, foto = null, poseT = null, tipoL = null, busca = '';
-const CENI = { b: 'almox', l: 'janela', ...defs('janela'), cv: 35 }, CEN0 = { b: 'infinito', l: 'claro', cor: '#f1eff4', ...defs('claro') };
+let q = null, meta = { id: null, rev: undefined }, hist = [], hi = -1, avisos = [], sheet = null, small = false, aba = 'corpo', ctab = 'amb', dlg = null, foto = null, poseT = null, tipoL = null, busca = '';
+const CENI = { b: 'almox', am: 'almox', l: 'janela', ...defs('janela'), cv: 35 }, CEN0 = { b: 'infinito', am: 'inf', l: 'claro', cor: '#f1eff4', ...defs('claro') };
 function nova(mod, b, l) { const t = MOD[mod].t, B = P.bitolas(mod), bit = (B.find(x => x.b === b) || B.find(x => x.b === 'M8') || B[Math.min(2, B.length - 1)]).b; const n = { t, mod, bit, p: P.medidas(mod, bit, l), ac: 'zb', mat: { ...ACAB.zb[1] }, kit: { al: 0, ap: 0, po: '' }, pose: 'deit', cen: cenPadrao(), us: 30, marca: { a: '', b: '' }, nome: '', meu: 0, cod: '', ficha: { classe: '', mat: '', obs: '' } }; if (MOD[mod].ac) { n.ac = MOD[mod].ac; n.mat = { ...ACAB[n.ac][1] }; } n.nome = nomeAuto(n); return n; }
 const cenPadrao = () => { try { return limpaCen(JSON.parse(pref('cenario'))) || { ...CENI }; } catch (e) { return { ...CENI }; } };
 const num = (v, d, a, b) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d, txt = (v, n) => typeof v === 'string' ? v.slice(0, n) : '', corOk = (c, d) => /^#[0-9a-f]{6}$/i.test(c) ? c : d;
-function limpaCen(c) { if (!c || !Object.hasOwn(BENCH, c.b) || !Object.hasOwn(LIGHT, c.l)) return null; const d = defs(c.l), o = { b: c.b, l: c.l, i: num(c.i, d.i, 5, 300), az: num(c.az, d.az, -180, 180), el: num(c.el, d.el, 8, 90), t: num(c.t, d.t, -100, 100), s: num(c.s, d.s, 0, 100), d: num(c.d, d.d, 0, 100) }; if (corOk(c.cor)) o.cor = c.cor; if (BENCH[c.b].foto || Number.isFinite(c.cv)) o.cv = num(c.cv, 35, 0, 100); if (['ret', 'circ'].includes(c.fo)) { o.fo = c.fo; o.mg = num(c.mg, 20, 0, 300); o.al = num(c.al, 15, 0, 300); } return o; }
+function limpaCen(c) { if (!c || !Object.hasOwn(BENCH, c.b) || !Object.hasOwn(LIGHT, c.l)) return null; const d = defs(c.l), o = { b: c.b, am: c.am === 'inf' || c.am === 'calc' || Object.hasOwn(AMB, c.am) ? c.am : c.b === 'infinito' ? 'inf' : ['almox', 'oficina'].includes(c.b) ? 'almox' : 'calc', l: c.l, i: num(c.i, d.i, 5, 300), az: num(c.az, d.az, -180, 180), el: num(c.el, d.el, 8, 90), t: num(c.t, d.t, -100, 100), s: num(c.s, d.s, 0, 100), d: num(c.d, d.d, 0, 100) }; if (corOk(c.cor)) o.cor = c.cor; if (c.fp) o.fp = 1; if (BENCH[c.b].sj || Number.isFinite(c.cv)) o.cv = num(c.cv, 35, 0, 100); if (['ret', 'circ'].includes(c.fo)) { o.fo = c.fo; o.mg = num(c.mg, 20, 0, 300); o.al = num(c.al, 15, 0, 300); } return o; }
 /** Confere tudo o que vem de arquivo; o que não serve volta ao valor de norma. */
 export function limpa(o) {
   if (!o || !Object.hasOwn(MOD, o.mod)) return null; const M = MOD[o.mod], esp = M.t === 'especial' ? TR.limpaTr(o.p) : null; if (M.t === 'especial' && !esp) return null; const bit = P.acha(o.mod, o.bit) ? o.bit : P.bitolas(o.mod)[0].b, p0 = P.medidas(o.mod, bit, num(o.p?.l, 0, 0, 1000) || undefined), p = {}, C = ABAS[M.t].flatMap(a => a[2]);
@@ -35,9 +36,11 @@ export function limpa(o) {
 }
 
 /* ---------- desenhar, histórico e salvar ---------- */
-let raf = 0; const desenha = (qual = 1) => { const N = nos(q, poseT || q.pose, qual), w = S.sync(N, new Map(), qual); avisos = [...new Set([...Object.values(w).flat(), ...(N.aviso ? [N.aviso] : [])])]; };
+let raf = 0; const desenha = (qual = 1) => { const N = nos(q, poseT || q.pose, qual), w = S.sync(N, new Map(), qual); avisos = [...new Set([...Object.values(w).flat(), ...(N.aviso ? [N.aviso] : [])])]; if (qual) papel(); };
+/** Refaz o desenho da folha de projeto quando a peça muda. ja = agora, sem esperar o dedo parar. */
+let fk = '', ft = 0; const papel = ja => { clearTimeout(ft); if (!S.temFolha()) return; const k = JSON.stringify([q.mod, q.bit, q.p, q.nome, q.cod, q.ac, q.ficha, q.marca]); if (k === fk) return; const f = () => { fk = k; try { S.folha(folha(q)); } catch (e) { console.error(e); } }; if (ja) f(); else ft = setTimeout(f, 220); };
 const aoVivo = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; desenha(0); }); };
-const veste = () => S.setCena(q.cen);
+const veste = () => { S.setCena(q.cen); papel(); };
 function commit() { if (!q.meu) q.nome = nomeAuto(q); const s = JSON.stringify(q); desenha(); if (s === hist[hi]) return; hist = hist.slice(0, hi + 1); hist.push(s); if (hist.length > 80) hist.shift(); hi = hist.length - 1; topo(); miniV = true; salva(); }
 let miniV = true; // a miniatura está velha?
 function pula(d) { if (!hist[hi + d]) return; hi += d; q = JSON.parse(hist[hi]); veste(); desenha(); topo(); render(); miniV = true; salva(); }
@@ -155,16 +158,20 @@ function pAcab() {
   if (!q.mat.m.startsWith('pace')) { campo({ k: 'us', l: 'Marcas de uso', min: 0, sm: 100, max: 100, step: 1, u: '%' }, () => q.us, x => { q.us = Math.round(x); }, { lin: true }); nota('Linhas do torno, riscos e manchas. Acima de 55% aparece ferrugem. Zero deixa a peça nova.'); }
 }
 /* ---------- cenário ---------- */
-const CAMPOS = [{ k: 'i', l: 'Intensidade', min: 5, sm: 200, max: 300, u: '%' }, { k: 'az', l: 'Direção da luz (gira em volta)', min: -180, sm: 180, max: 180, step: 5, u: '°' }, { k: 'el', l: 'Altura da luz', min: 8, sm: 90, max: 90, u: '°' }, { k: 't', l: 'Cor da luz (fria a quente)', min: -100, sm: 100, max: 100, step: 5, u: '' }, { k: 's', l: 'Sombra (dura a suave)', min: 0, sm: 100, max: 100, u: '%' }, { k: 'd', l: 'Desfoque do fundo', min: 0, sm: 100, max: 100, u: '%', m: 1 }, { k: 'cv', l: 'Sujeira da bancada (óleo e cavacos)', min: 0, sm: 100, max: 100, u: '%', m: 1, foto: 1 }], CORES = ['#f1eff4', '#ffffff', '#c9c5d1', '#2a2730', '#642a90', '#d8c3ea', '#cfe3f7', '#d9ecc0', '#ffe0b0', '#f9c9dc', '#e9dccb', '#0164c9'];
+const CAMPOS = [{ k: 'i', l: 'Intensidade', min: 5, sm: 200, max: 300, u: '%' }, { k: 'az', l: 'Direção da luz (gira em volta)', min: -180, sm: 180, max: 180, step: 5, u: '°' }, { k: 'el', l: 'Altura da luz', min: 8, sm: 90, max: 90, u: '°' }, { k: 't', l: 'Cor da luz (fria a quente)', min: -100, sm: 100, max: 100, step: 5, u: '' }, { k: 's', l: 'Sombra (dura a suave)', min: 0, sm: 100, max: 100, u: '%' }, { k: 'd', l: 'Desfoque do fundo', min: 0, sm: 100, max: 100, u: '%', m: 1 }, { k: 'cv', l: 'Sujeira da bancada (óleo e cavacos)', min: 0, sm: 100, max: 100, u: '%', m: 1, sj: 1 }], CORES = ['#f1eff4', '#ffffff', '#c9c5d1', '#2a2730', '#642a90', '#d8c3ea', '#cfe3f7', '#d9ecc0', '#ffe0b0', '#f9c9dc', '#e9dccb', '#0164c9'];
 let amos = null; const mudaCen = f => { f(); veste(); pref('cenario', JSON.stringify(q.cen)); commit(); render(); S.frame(null); };
 function pCena() {
-  titulo('Cenário', 'cena'); abas([['banc', 'Bancada'], ['luz', 'Luz'], ['aj', 'Ajustes']], ctab, k => { ctab = k; }); const c = q.cen;
-  if (ctab === 'banc') {
+  titulo('Cenário', 'cena'); abas([['amb', 'Ambiente'], ['banc', 'Superfície'], ['luz', 'Luz'], ['aj', 'Ajustes']], ctab, k => { ctab = k; }); const c = q.cen;
+  if (ctab === 'amb') {
+    const sel = BENCH[c.b].m ? c.am : 'inf'; linha(`<i class="lz" style="--a:#fff;--b:${c.cor || '#f1eff4'}"></i>`, 'Fundo infinito', 'Liso, na cor que você quiser, com qualquer superfície', () => mudaCen(() => { q.cen = { ...q.cen, am: 'inf', ...(q.cen.l === 'noite' ? { l: 'claro', ...defs('claro') } : {}) }; }), sel === 'inf');
+    Object.entries(AMB).forEach(([k, a]) => linha(`<i class="am" style="background-image:url(amb-${k}.webp)"></i>`, a.n, a.desc, () => mudaCen(() => { q.cen = { ...q.cen, am: k, b: a.b, l: a.l, ...defs(a.l), ...(a.d ? { d: a.d } : {}) }; delete q.cen.fo; if (a.fp) q.cen.fp = 1; else delete q.cen.fp; if (BENCH[a.b].sj) q.cen.cv ??= 35; }), sel === k)); linha('<i class="lz" style="--a:#d9c9b0;--b:#5b7088"></i>', 'Luzes desfocadas', 'Sem foto, só manchas de luz', () => mudaCen(() => { q.cen.am = 'calc'; if (!BENCH[q.cen.b].m) q.cen.b = 'mescura'; }), sel === 'calc'); nota('O ambiente já traz a superfície e a luz que combinam. Troque nas outras abas.');
+  } else if (ctab === 'banc') {
+    if (BENCH[c.b].m && !c.fo) campo({ k: 'fp', l: 'Folha de projeto na mesa, com o desenho desta peça', op: [['nao', 'Sem folha'], ['sim', 'Com folha']] }, () => q.cen.fp ? 'sim' : 'nao', v => { if (v === 'sim') q.cen.fp = 1; else delete q.cen.fp; }, { feito: () => mudaCen(() => {}) });
     if (BENCH[c.b].m) { campo({ k: 'fo', l: 'Formato', op: [['mesa', 'Mesa inteira'], ['ret', 'Base retangular'], ['circ', 'Base redonda']] }, () => q.cen.fo || 'mesa', v => { if (v === 'mesa') delete q.cen.fo; else q.cen.fo = v; }, { feito: () => mudaCen(() => {}) }); }
-    if (!amos) try { amos = S.swatches(Object.entries(BENCH).filter(([, b]) => b.m).map(([k, b]) => ({ ...b.m, s: 5, key: k }))); } catch (e) { amos = {}; } Object.entries(BENCH).forEach(([k, b]) => linha(amos[k] ? `<img alt="" src="${amos[k]}">` : `<i class="lz" style="--a:#fff;--b:${c.cor || '#d9d4e0'}"></i>`, b.n, b.desc, () => mudaCen(() => { q.cen = { ...q.cen, b: k, ...(q.cen.b === k ? {} : { l: b.l, ...defs(b.l) }) }; }), c.b === k));
+    if (!amos) try { amos = S.swatches(Object.entries(BENCH).filter(([, b]) => b.m).map(([k, b]) => ({ ...b.m, s: 5, key: k }))); } catch (e) { amos = {}; } Object.entries(BENCH).forEach(([k, b]) => linha(amos[k] ? `<img alt="" src="${amos[k]}">` : `<i class="lz" style="--a:#fff;--b:${c.cor || '#d9d4e0'}"></i>`, b.n, b.desc, () => mudaCen(() => { q.cen = { ...q.cen, b: k, ...(q.cen.b === k || q.cen.am !== 'calc' ? {} : { l: b.l, ...defs(b.l) }) }; if (!b.m) { q.cen.am = 'inf'; delete q.cen.fp; delete q.cen.fo; } if (b.sj) q.cen.cv ??= 35; }), c.b === k));
   } else if (ctab === 'luz') Object.entries(LIGHT).forEach(([k, l]) => linha(`<i class="lz" style="--a:${l.sw[0]};--b:${l.sw[1]}"></i>`, l.n, l.desc, () => mudaCen(() => { q.cen = { ...q.cen, l: k, ...defs(k) }; }), c.l === k));
-  else { const base = BENCH[c.b].m && c.fo; if (!BENCH[c.b].m || base) { const v = c.cor || '#f1eff4', e = html(`<div class="fld"><span class="lb">Cor do fundo</span><div class="cores">${CORES.map(x => `<button style="--c:${x}" data-c="${x}" aria-label="Cor ${x}" aria-pressed="${x === v}"></button>`).join('')}<label class="cl" style="--c:${v}">Outra<input type="color" value="${v}"></label></div></div>`), i = e.querySelector('input'); e.onclick = x => { const b = x.target.closest('button'); if (b) mudaCen(() => { q.cen.cor = b.dataset.c; }); }; i.oninput = () => { q.cen.cor = i.value; veste(); }; i.onchange = () => mudaCen(() => {}); corpo.append(e); }
-    const guarda = () => { pref('cenario', JSON.stringify(q.cen)); commit(); }; CAMPOS.forEach(f => { if (f.m && (!BENCH[c.b].m || base) || f.foto && !BENCH[c.b].foto) return; campo({ step: 1, ...f }, () => q.cen[f.k] ?? 35, v => { q.cen[f.k] = v; veste(); }, { lin: true, hi: f.sm, vivo: () => {}, feito: guarda }); }); linha('undo', 'Voltar ao padrão desta luz', LIGHT[c.l].n, () => mudaCen(() => { Object.assign(q.cen, defs(q.cen.l)); })); }
+  else { const base = BENCH[c.b].m && c.fo; if (!BENCH[c.b].m || base || c.am === 'inf') { const v = c.cor || '#f1eff4', e = html(`<div class="fld"><span class="lb">Cor do fundo</span><div class="cores">${CORES.map(x => `<button style="--c:${x}" data-c="${x}" aria-label="Cor ${x}" aria-pressed="${x === v}"></button>`).join('')}<label class="cl" style="--c:${v}">Outra<input type="color" value="${v}"></label></div></div>`), i = e.querySelector('input'); e.onclick = x => { const b = x.target.closest('button'); if (b) mudaCen(() => { q.cen.cor = b.dataset.c; }); }; i.oninput = () => { q.cen.cor = i.value; veste(); }; i.onchange = () => mudaCen(() => {}); corpo.append(e); }
+    const guarda = () => { pref('cenario', JSON.stringify(q.cen)); commit(); }; CAMPOS.forEach(f => { if (f.m && (!BENCH[c.b].m || base) || f.k === 'd' && c.am === 'inf' || f.sj && !BENCH[c.b].sj) return; campo({ step: 1, ...f }, () => q.cen[f.k] ?? 35, v => { q.cen[f.k] = v; veste(); }, { lin: true, hi: f.sm, vivo: () => {}, feito: guarda }); }); linha('undo', 'Voltar ao padrão desta luz', LIGHT[c.l].n, () => mudaCen(() => { Object.assign(q.cen, defs(q.cen.l)); })); }
   nota('Peças novas já nascem com este cenário.');
 }
 
@@ -179,7 +186,7 @@ function pImg() {
   const op = (k, l, L) => campo({ k: 'i' + k, l, op: L }, () => im[k], v => { im[k] = v; }, { feito: guardaIm }); op('q', 'Qualidade', Object.entries(QL).map(([k, v]) => [k, v.n])); if (im.q === 'ja') op('f', 'Fundo', [['cena', 'Com o cenário'], ['trans', 'Transparente']]); op('r', 'Formato', Object.entries(FORMAS).map(([k, v]) => [k, v[0]]));
   const pv = previsto(), n = im.c[q.t].length; nota(im.q === 'ja' ? 'Sai na hora. As outras qualidades calculam luz e reflexo de verdade e levam mais tempo.' : pv ? `Pela última, cerca de ${tempo(pv)} cada uma.` : 'Calcula luz e reflexo de verdade. A primeira mostra quanto tempo leva neste aparelho.');
   grande('real', (n > 1 ? `Gerar as ${n} imagens` : 'Gerar 1 imagem') + (pv ? ` (${tempo(pv * n)})` : ''), () => gera(im.c[q.t])); linha('olho', 'Só como está na tela', 'O ângulo que você escolheu com o dedo', () => gera(['tela']));
-  sub('Para o catálogo'); linha('regua', 'Desenho com medidas', 'Vista de cima e de lado, com as cotas', () => papel('desenho')); linha('arq', 'Ficha do produto', 'Folha com foto, desenho e tabela', () => papel('ficha')); sub('Para fabricar'); linha('cubo', 'Arquivo STL', 'Impressão 3D, em milímetros', stl);
+  sub('Para o catálogo'); linha('regua', 'Desenho com medidas', 'Vista de cima e de lado, com as cotas', () => folhaDe('desenho')); linha('arq', 'Ficha do produto', 'Folha com foto, desenho e tabela', () => folhaDe('ficha')); sub('Para fabricar'); linha('cubo', 'Arquivo STL', 'Impressão 3D, em milímetros', stl);
 }
 function stl() { toast('Preparando o arquivo'); setTimeout(() => { try { baixa(G.stl(nos(q, ['parafuso', 'especial'].includes(q.t) ? 'baixo' : 'deit')), raiz() + '.stl', 'model/stl'); } catch (e) { console.error(e); toast('Não consegui gerar o STL desta peça.'); } }, 60); }
 const deUrl = u => { const t = atob(u.slice(u.indexOf(',') + 1)), b = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) b[i] = t.charCodeAt(i); return new Blob([b], { type: 'image/png' }); };
@@ -196,6 +203,7 @@ async function gera(fila) {
   if (foto) return; const A = ANG[q.t], { o, w, h } = tam(), v = visor('Imagens'), volta = S.guarda(), nome = k => A[k]?.[0] || 'Como na tela', exato = fila[0] === 'tela'; v.box.style.setProperty('--r', w / h); let wl = null, i = 0, chega = false; navigator.wakeLock?.request('screen').then(l => { if (v.vivo && !v.pronto) wl = l; else l.release(); }).catch(() => {});
   const fim = () => { poseT = null; S.pause(false); desenha(); volta(); wl?.release?.().catch(() => {}); wl = null; };
   try {
+    v.p.textContent = 'Preparando'; if (!await esperaFoto(q.cen.am)) toast('A foto do fundo não abriu. Verifique a internet e tente de novo.', 5000); if (q.cen.b === 'vidro') await esperaBandeja(); if (q.cen.fp) { await Promise.all([500, 600, 700].map(p => document.fonts.load(`${p} 20px Barlow`))).catch(() => {}); papel(true); } if (!v.vivo) throw 0;
     for (const k of fila) {
       if (!v.vivo || chega) break; v.p.textContent = `${fila.length > 1 ? `${nome(k)}, ${i + 1} de ${fila.length}. ` : ''}Preparando`; v.pg.style.width = i / fila.length * 100 + '%'; await espera(50); if (!v.vivo) break; S.pause(false); if (A[k]) { poseT = A[k][1]; desenha(); S.olha(A[k][2], A[k][3]); }
       let blob; if (im.q === 'ja') blob = deUrl(S.snapshot(o.px, im.f === 'trans', w / h));
@@ -205,7 +213,7 @@ async function gera(fila) {
     fim(); if (v.vivo) { v.no.onclick = () => v.sai(); if (v.L.length) v.mostra(im.q === 'ja' && im.f === 'trans' ? 'claro' : ''); else v.fecha(); }
   } catch (e) { console.error(e); fim(); if (!v.vivo) return; if (v.L.length) { v.no.onclick = () => v.sai(); v.mostra(); } else v.fecha(); toast(e.message === 'sem ponto flutuante' ? 'Este aparelho não faz a imagem calculada. Use a qualidade Imediata.' : 'O aparelho não aguentou esta imagem. Tente uma qualidade menor.', 7000); }
 }
-async function papel(k) {
+async function folhaDe(k) {
   if (foto) return; const v = visor(k === 'ficha' ? 'Ficha do produto' : 'Desenho com medidas'), volta = S.guarda(); await espera(60); if (!v.vivo) return;
   try { await Promise.all([500, 600, 700].map(p => document.fonts.load(`${p} 20px Barlow`))).catch(() => {}); let c; if (k === 'ficha') { const a = ANG[q.t].persp; poseT = a[1]; desenha(); S.olha(a[2], a[3]); const i = new Image(); i.src = S.snapshot(1500, true, 2); await i.decode(); c = ficha(q, i); } else c = desenho(q); poseT = null; desenha(); volta(); const b = await blobDe(c); if (!v.vivo) return; v.L.push({ n: k === 'ficha' ? 'Ficha' : 'Desenho', a: `${raiz()}_${k}.png`, blob: b, url: URL.createObjectURL(b), r: c.width / c.height }); v.mostra('papel'); } catch (e) { console.error(e); poseT = null; desenha(); volta(); v.fecha(); toast('Não consegui montar esta folha.'); }
 }
@@ -243,4 +251,4 @@ async function inicia() {
   $('#load').remove(); document.body.classList.add('ready'); navigator.storage?.persist?.().catch(() => {}); atualizacoes(ja);
 }
 inicia();
-if (globalThis.__TESTE) globalThis.__app = { get q() { return q; }, set q(v) { q = v; }, get meta() { return meta; }, get sheet() { return sheet; }, get avisos() { return avisos; }, get salvando() { return salvando; }, G, S, P, DB, ANG, ACAB, nova, limpa, commit, render, abre, troca, desenho, ficha, zip, nos, desenha, veste, startFoto, olha: (k) => { const a = ANG[q.t][k]; poseT = a[1]; desenha(); S.olha(a[2], a[3]); }, solta: () => { poseT = null; desenha(); }, le, fmt, raiz };
+if (globalThis.__TESTE) globalThis.__app = { get q() { return q; }, set q(v) { q = v; }, get meta() { return meta; }, get sheet() { return sheet; }, get avisos() { return avisos; }, get salvando() { return salvando; }, G, S, P, DB, ANG, ACAB, nova, limpa, commit, render, abre, troca, desenho, ficha, folha, papel, room, esperaFoto, esperaBandeja, AMB, BENCH, zip, nos, desenha, veste, startFoto, olha: (k) => { const a = ANG[q.t][k]; poseT = a[1]; desenha(); S.olha(a[2], a[3]); }, solta: () => { poseT = null; desenha(); }, le, fmt, raiz };

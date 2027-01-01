@@ -1,10 +1,14 @@
 // Texturas calculadas na placa de vídeo a partir da posição em milímetros: sem imagens, sem emendas e no tamanho real.
-import { Matrix3, Color, Vector3 } from 'three';
-export const K = { madeira: 1, compensado: 2, mdf: 3, trama: 4, pelo: 5, couro: 6, marmore: 7, granito: 8, ardosia: 9, concreto: 10, barro: 11, esmalte: 12, chapa: 13, velha: 14, usado: 15 };
+import { Matrix3, Color, Vector3, DataTexture } from 'three';
+let branca = null;
+export const K = { madeira: 1, compensado: 2, mdf: 3, trama: 4, pelo: 5, couro: 6, marmore: 7, granito: 8, ardosia: 9, concreto: 10, barro: 11, esmalte: 12, chapa: 13, velha: 14, usado: 15, tinta: 16, inoxr: 17, folha: 18 };
 const COMMON = /* glsl */`
 #include <common>
 varying vec3 vPm; varying vec3 vNm;
 uniform vec4 uA; uniform vec4 uC; uniform vec3 uDk; uniform float uE; uniform mat3 uAx; uniform vec3 uSd;
+#if KIND == 18
+uniform sampler2D uTx; varying vec3 vVl; vec3 imagem(vec2 u, float l) { return textureLod(uTx, u, l).rgb; }
+#endif
 float pH = 0.; float pR = 0.;
 float h1(vec3 p) { uvec3 q = uvec3(ivec3(floor(p))) * uvec3(1597334673U, 3812015801U, 2798796415U); uint n = (q.x ^ q.y ^ q.z) * 1597334673U; n ^= n >> 15; n *= 2246822519U; n ^= n >> 13; return float(n) * (1. / 4294967295.); }
 float ns(vec3 p) { vec3 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); vec2 e = vec2(0., 1.);
@@ -77,6 +81,20 @@ vec3 material(vec3 base) { // (a cor já chega ajustada à luz do estúdio)
     sc = min(1., sc); float pt = smoothstep(.72, .86, nr(m * 2.1 + 41.)) * smoothstep(.45, .65, ns(m * .35 + 9.)) * u * fd(px, 2.6), su = smoothstep(.5, .72, md) * u, fe = smoothstep(.55, 1., u) * smoothstep(.62, .76, fb(m * .5 + 19.)) * smoothstep(.4, .7, fi);
     c = base * (1. + lg * .22 * (.4 + u) + a * .1); c *= 1. - su * .42; c = mix(c, base * vec3(.62, .54, .46), su * .25); c = mix(c, min(vec3(.9), base * 1.5 + .12), sc * .5); c = mix(c, c * .25, pt * .8); c = mix(c, vec3(.17, .065, .025), fe * .75);
     pH = (a * (.035 + .07 * u) * (1. + 1.4 * fl) / f0 - sc * .02 - pt * .02) * uE; pR = .05 * u + .07 * fl * min(1., u * 3.) + su * .14 + (fi - .5) * .1 * u + fe * .35 - sc * .05;
+  #elif KIND == 16
+    px = max(px, max(0., length(m.xz - uC.xy) - uA.w) * .011); vec2 g = q.xz; float a = fb(vec3(g * .016, 3.)), b = fb(vec3(g * .06, 9.)), d = mix(.5, nr(vec3(g * .3, 5.)), fd(px, .3)), f = a * .6 + b * .32 + d * .08, pe = smoothstep(uA.x, uA.x + .006 + px * .004, f), ed = smoothstep(uA.x - .03, uA.x, f) * (1. - pe);
+    float ru = fb(vec3(g * .11, 21.)), ol = smoothstep(.56, .63, fb(vec3(g * .014 + 7., 31.))) * uA.z, fi = mix(.5, ns(vec3(g * 1.7, 4.)), fd(px, 1.7)); vec3 su = mix(vec3(.13, .115, .1), mix(vec3(.07, .03, .016), vec3(.19, .085, .04), ru), smoothstep(.4, .58, fb(vec3(g * .045, 51.)))) * (.75 + .5 * fi);
+    vec3 ti = base * (.62 + .76 * fb(vec3(g * .03, 61.))) * (.94 + .12 * fi); ti = mix(ti, base * vec3(1.45, 1.3, 1.4) + .012, smoothstep(.54, .58, fb(vec3(g * .04 + 17., 71.)) * .8 + b * .2) * .45); ti = mix(ti, vec3(.16, .09, .045), smoothstep(.5, .8, ru) * .4);
+    float sc = 0., pw = max(px, .25); for (int i = 0; i < 4; i++) { float k = float(i), t = k * 2.1 + .5, L = 46. + k * 15.; vec2 r = vec2(g.x * cos(t) - g.y * sin(t), g.x * sin(t) + g.y * cos(t)) + k * 23.; vec2 id = floor(r / vec2(L, L * .5)), e = r - (id + .5) * vec2(L, L * .5); float h = fract(sin(dot(id, vec2(127.1, 311.7)) + k * 7.) * 4375.85), h2 = fract(h * 91.7); sc += (1. - smoothstep(0., pw * 1.3, abs(e.y - (h - .5) * L * .3))) * (.2 / pw) * smoothstep(.5, .1, abs(e.x) / L / (.3 + h2 * .6)) * step(.5, h2); } sc = min(1., sc);
+    c = mix(ti, su, pe); c = mix(c, ti * 1.7 + .01, ed * .5); c = mix(c, vec3(.34, .31, .27), sc * .45); c *= 1. - .62 * ol; pH = ((1. - pe) * 1.1 + fi * .12 * (1. + pe) - sc * .2) * uE; pR = pe * .28 + (fi - .5) * .2 - ol * .35;
+  #elif KIND == 17
+    float s = q.x, lf = clamp(log2(.42 / max(px, 1e-4)), -3., 4.), i0 = floor(lf), f0 = exp2(i0), a = mix(ns(vec3(s * f0, q.z * .035, 1.)), ns(vec3(s * f0 * 2., q.z * .06, 9.)), lf - i0) - .5; float sm = fb(vec3(q.xz * .018, 5.)), sc = 0., pw = max(px, .14); vec2 g = q.xz;
+    for (int i = 0; i < 9; i++) { float k = float(i), t = k * 1.37 + .2, L = 24. + k * 9.; vec2 r = vec2(g.x * cos(t) - g.y * sin(t), g.x * sin(t) + g.y * cos(t)) + k * 17.3; r.y += sin(r.x * .03 + k) * 2.5; vec2 id = floor(r / vec2(L, L * .3)), f = r - (id + .5) * vec2(L, L * .3); float h = fract(sin(dot(id, vec2(127.1, 311.7)) + k * 7.) * 4375.85), h2 = fract(h * 91.7); sc += (1. - smoothstep(0., pw * 1.3, abs(f.y - (h - .5) * L * .2))) * (.11 / pw) * smoothstep(.5, .1, abs(f.x) / L / (.3 + h2 * .65)) * step(.35, h2) * (.4 + h * .8); } sc = min(1., sc);
+    float ol = smoothstep(.58, .64, fb(vec3(g * .015 + 11., 21.))) * uA.z; c = base * (.94 + a * .16 + (sm - .5) * .22); c = mix(c, min(vec3(.95), base * 1.45 + .05), sc * .5); c *= 1. - .3 * ol; pH = (a * .03 / f0 - sc * .01) * uE; pR = (sm - .5) * .28 - ol * .1 + sc * .05;
+  #elif KIND == 18
+    // imagem deitada: folha de papel (fundo 0) ou bandeja embaixo do vidro (fundo > 0, com o desvio que o vidro causa)
+    vec3 vl = uAx * normalize(vVl); bool me = uC.z > .5; vec2 p = (me ? vec2(m.z, m.x) : m.xy) - uA.zw, vd = me ? vec2(vl.z, vl.x) : vl.xy; float le = length(vd), se = le / 1.5; p -= uC.x * (le > 1e-4 ? vd / le : vec2(0.)) * se / sqrt(max(.1, 1. - se * se)); vec2 u = p / uA.xy + .5;
+    c = base * imagem(u, log2(max(1., px * 2048. / uA.x)) + uC.y); if (me) { c = mix(c, c * vec3(.86, 1., .95), .8); if (w.y < .5) c = vec3(.03, .17, .13); }
   #elif KIND == 12
     float a = fb(q * .045), b = fb(q * .2 + 5.); c = base * (.78 + .44 * a) * (.93 + .14 * b); pH = a * .35;
   #endif
@@ -86,16 +104,16 @@ vec3 material(vec3 base) { // (a cor já chega ajustada à luz do estúdio)
 export function TEXGL(kinds) {
   let s = COMMON.slice(COMMON.indexOf('float pH = 0.;')); s = s.replace(/vec3 bumpP\([\s\S]*?\n(?=vec3 material)/, '').replace('vec3 material(vec3 base) {', 'vec3 material(int kd, vec3 base) {').replace('length(fwidth(m)) * .6', 'gPx / uE').replace(/#if KIND == 1\n/, 'if (kd < 0) {\n#elif KIND == 1\n');
   const p = s.split(/\n?\s*#elif KIND == /), last = p.pop().split('#endif'); let o = p[0]; for (const b of [...p.slice(1), last[0]]) { const k = parseInt(b); if (kinds.includes(k)) o += `\n} else if (kd == ${k}) {` + b.slice(String(k).length); }
-  return 'vec3 vPm, vNm; vec4 uA, uC; vec3 uDk; float uE, gPx; mat3 uAx; vec3 uSd;\n' + o + '\n}' + last[1];
+  return 'vec3 vPm, vNm, vVl; int gId; vec3 imagem(vec2 u, float l) { return gId == 0 ? textureLod(tP, u, l).rgb : textureLod(tB, u, l).rgb; } vec4 uA, uC; vec3 uDk; float uE, gPx; mat3 uAx; vec3 uSd;\n' + o + '\n}' + last[1];
 }
 /** Liga uma textura calculada a um material físico. p = { k, a, c, d, rel }, mt = material da peça, ax = eixos [lado, espessura, veio]. */
 export function procedural(m, p, mt, base0, ax) {
   const row = i => new Vector3(+(i === 0), +(i === 1), +(i === 2)), X = row(ax[0]), Y = row(ax[1]), Z = row(ax[2]), dk = new Color(p.d || base0); if (p.rel) { const a = new Color(base0), b = new Color(mt.c); dk.setRGB(b.r * dk.r / Math.max(a.r, .002), b.g * dk.g / Math.max(a.g, .002), b.b * dk.b / Math.max(a.b, .002)); }
   dk.multiplyScalar(.66); const s = (mt.s || 0) * 1.37, u = { uA: { value: p.a || [1, 0, 0, 0] }, uC: { value: p.c || [0, 0, 0, 0] }, uDk: { value: dk }, uE: { value: (mt.e || 100) / 100 }, uAx: { value: new Matrix3().set(X.x, X.y, X.z, Y.x, Y.y, Y.z, Z.x, Z.y, Z.z) }, uSd: { value: new Vector3(s % 97, 0, s * 3.1 % 211) } };
-  m.userData.proc = { k: p.k, u }; m.defines = { ...m.defines, KIND: p.k }; m.customProgramCacheKey = () => 'proc' + p.k;
+  if (p.k === 18) u.uTx = { value: p.tx || (branca ||= Object.assign(new DataTexture(new Uint8Array([235, 235, 232, 255]), 1, 1), { needsUpdate: true })) }; m.userData.proc = { k: p.k, u }; m.defines = { ...m.defines, KIND: p.k }; m.customProgramCacheKey = () => 'proc' + p.k;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPm; varying vec3 vNm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPm = position; vNm = normal;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPm; varying vec3 vNm;' + (p.k === 18 ? ' varying vec3 vVl;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvPm = position; vNm = normal;' + (p.k === 18 ? ' vVl = (inverse(modelMatrix) * vec4(cameraPosition, 1.)).xyz - position;' : ''));
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', COMMON).replace('#include <map_fragment>', 'diffuseColor.rgb = material(diffuseColor.rgb);').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + pR, .02, 1.);').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = bumpP(-vViewPosition, normal, faceDirection);');
   };
   return m;

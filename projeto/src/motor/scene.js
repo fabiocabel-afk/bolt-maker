@@ -19,7 +19,8 @@ const refG = new THREE.Group(), refT = new Map(); // referências: fora do mundo
 const objs = new Map(); // id do nível de cima -> Mesh
 let grid, floor, key, envT, selBox, ghost, holeMark, proxyRoot, proxy, W = 1, H = 1, padB = 0, padL = 0, padR = 0, padT = 0, cv;
 
-function studio() { // estúdio com caixas de luz, gerado aqui mesmo (sem baixar imagem)
+export { THREE };
+export function studio() { // estúdio com caixas de luz, gerado aqui mesmo (sem baixar imagem)
   const s = new THREE.Scene(), add = (w, h, x, y, z, i, c = '#fff') => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: 2 })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
   s.add(new THREE.Mesh(new THREE.SphereGeometry(30, 32, 16), new THREE.MeshBasicMaterial({ color: '#cfccd4', side: 1 })));
   const fl = new THREE.Mesh(new THREE.CircleGeometry(28, 32), new THREE.MeshBasicMaterial({ color: '#9a969f' })); fl.position.z = -7; s.add(fl);
@@ -42,7 +43,7 @@ export function initScene(canvas) {
   proxyRoot = new THREE.Group(); proxyRoot.matrixAutoUpdate = false; proxy = new THREE.Object3D(); proxy.rotation.order = 'ZYX'; proxyRoot.add(proxy); scene.add(proxyRoot);
   orbit = new OrbitControls(cam, canvas); orbit.enableDamping = true; orbit.dampingFactor = .12; orbit.addEventListener('change', redraw); orbit.target.set(0, 0, 10); orbit.addEventListener('start', () => { held = true; }); orbit.addEventListener('end', () => { held = false; });
   gizmo = new TransformControls(cam, canvas); gizmo.setSize(.95); scene.add(gizmo.getHelper()); gizmo.addEventListener('change', redraw); gizmo.addEventListener('dragging-changed', e => { orbit.enabled = !e.value; });
-  quandoPronta(redraw); initGlow(R, scene, world); cena = makeCena(R, scene); setBg('claro');
+  quandoPronta(redraw); initGlow(R, scene, world); cena = makeCena(R, scene, redraw); setBg('claro');
   new ResizeObserver(resize).observe(canvas.parentElement); resize();
   R.setAnimationLoop(tick);
 }
@@ -74,6 +75,7 @@ export const isDark = () => cn ? cn.dark : bg === 'escuro' || bg === 'roxo';
 const giroCam = () => { const v = cam.position.clone().sub(orbit.target); return Math.atan2(v.x, -v.y); };
 /** O cenário atual tem foto no fundo? */
 export const temFoto = () => !!cn?.foto;
+export const temFolha = () => !!cn && cena.folha, folha = c => { cena.desenhoFolha(c); redraw(); };
 /** Liga, ajusta ou desliga (null) o cenário de apresentação. */
 export function setCena(c) {
   const was = cn; cn = cena.set(c); if (cn?.foto && !was?.foto) ang = giroCam(); // BoltMaker: o fundo em foto nasce de frente para a câmera
@@ -279,11 +281,12 @@ export function olha(az, el, luz = true) { const a = az * Math.PI / 180, e = Mat
 /** Tudo o que a foto realista precisa, já com a câmera da imagem final. */
 export function photoScene(w, h, exact) {
   const im = world.children.filter(o => o.userData.img && o.visible); im.forEach(o => { o.visible = false; }); const pos = cam.position.clone(), tg = orbit.target.clone(); aim(w, h, false, exact); if (cena.slab) cena.slab.updateMatrixWorld(true);
-  const b = bounds(), solid = !cn || !!cn.bg, c = cena.on, dir = key.position.clone().sub(key.target.position).normalize(), bgc = solid ? scene.background.clone() : new THREE.Color(0), o = { w, h, solid, bg: bgc.toArray(), blur: cn?.blur || 0, ei: scene.environmentIntensity, rot: scene.environmentRotation.z, room: cn ? room(c.l, c.t, cena.foto) : studio(), key: { dir, color: key.color.clone().multiplyScalar(key.intensity).toArray(), ang: (cn ? .5 + c.s * .13 : 7) * Math.PI / 180 }, floor: floor.visible ? floor.position.z : null, meshes: [...world.children.filter(m => m.visible && m.geometry.attributes.position?.count), ...(cena.slab ? [cena.slab] : []), ...(cena.cav ? [cena.cav] : [])], fundo: cena.fundo ? cena.fundo.userData.congela(cam, scene.environmentRotation.z) : null, r: Math.max(1, b.getSize(new THREE.Vector3()).length() / 2), eye: cam.position.clone(), inv: cam.matrixWorld.clone().multiply(cam.projectionMatrixInverse), fov: cam.fov * Math.PI / 180, halo: null };
+  const b = bounds(), solid = !cn || !!cn.bg, c = cena.on, dir = key.position.clone().sub(key.target.position).normalize(), bgc = solid ? scene.background.clone() : new THREE.Color(0), o = { w, h, solid, bg: bgc.toArray(), blur: cn?.blur || 0, ei: scene.environmentIntensity, rot: scene.environmentRotation.z, room: cn ? room(c.l, c.t, cena.foto) : studio(), key: { dir, color: key.color.clone().multiplyScalar(key.intensity).toArray(), ang: (cn ? .5 + c.s * .13 : 7) * Math.PI / 180 }, floor: floor.visible ? floor.position.z : null, meshes: [...world.children.filter(m => m.visible && m.geometry.attributes.position?.count), ...(cena.slab ? [cena.slab] : []), ...(cena.cav ? [cena.cav] : []), ...cena.papeis], fundo: cena.fundo ? cena.fundo.userData.congela(cam, scene.environmentRotation.z) : null, r: Math.max(1, b.getSize(new THREE.Vector3()).length() / 2), eye: cam.position.clone(), inv: cam.matrixWorld.clone().multiply(cam.projectionMatrixInverse), fov: cam.fov * Math.PI / 180, halo: null };
   if (lights_) { const s = Math.min(1, 1024 / Math.max(w, h)), hw = Math.round(w * s), hh = Math.round(h * s), pr = R.getPixelRatio(), k = document.createElement('canvas'); k.width = hw; k.height = hh; R.setPixelRatio(1); R.setSize(hw, hh, false); const cc = R.getClearColor(new THREE.Color()), ca = R.getClearAlpha(); R.setClearColor(0, 1); R.clear(); halo(cam); k.getContext('2d').drawImage(R.domElement, 0, 0); R.setClearColor(cc, ca); R.setPixelRatio(pr); o.halo = k; }
   im.forEach(q => { q.visible = true; }); cam.position.copy(pos); orbit.target.copy(tg); cam.fov = FOV; resize(); orbit.update(); redraw(); return o;
 }
 export function snapshot(size, transparent, ratio, exact) {
+  if (cn && touchd) { touchd = false; cena.contact(world, cn.sh); } // BoltMaker: sem isto a sombra de contato era a da posição anterior
   const rv = refG.visible; refG.visible = false; if (over) over.visible = false; if (marcos) marcos.visible = false; const keep = [selBox.visible, ghost.visible, holeMark.visible, gizmo.getHelper().visible, grid?.visible, scene.background], asp = ratio || W / H, w = asp >= 1 ? size : Math.round(size * asp), h = asp >= 1 ? Math.round(size / asp) : size;
   selBox.visible = ghost.visible = holeMark.visible = gizmo.getHelper().visible = false; if (grid) grid.visible = false; const fv = floor.visible; if (transparent && cn && !bs) { cena.show(false); floor.visible = true; if (hasPool()) poolOn(true); }
   const im = world.children.filter(o => o.userData.img && o.visible); im.forEach(o => { o.visible = false; });
