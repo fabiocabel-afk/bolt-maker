@@ -8,7 +8,7 @@ Aplicativo web (PWA) em português que cria **parafusos, porcas e arruelas em 3D
 
 Nasceu do ProductMaker (modelador 3D do mesmo dono, repositório `fabiocabel-afk/product-maker`), que segue em outra conversa. Os dois são **independentes**: o motor foi copiado, e mudar um não muda o outro. Não altere o repositório do ProductMaker a partir daqui.
 
-Versão atual: 1.3.0 (01/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
+Versão atual: 1.3.1 (01/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
 
 ## O que o dono pediu, nas palavras do pedido
 
@@ -53,7 +53,7 @@ Na raiz do repositório fica o **site pronto** (o que o GitHub Pages mostra). O 
 | `src/main.js` | a tela, o histórico, o salvamento, as imagens e a atualização |
 | `src/guarda.js` | catálogo no aparelho (IndexedDB `boltmaker`, tabela `pecas`) |
 | `src/motor/` | cópia do motor do ProductMaker 1.22.0. As mudanças feitas aqui estão marcadas com "BoltMaker" |
-| `src/motor/fundo.js` e `pub/amb-*.webp` | os ambientes (`AMB`), o desfoque e as cores de dia, tarde e noite (`DIA`). Cada foto tem 1400 pontos de largura, sem mesa e sem peça. Ambiente novo: arquivo em `pub/`, linha em `AMB` e nome na lista de `src/sw.js` |
+| `src/motor/fundo.js` e `pub/amb-*.webp` | os ambientes (`AMB`), o desfoque e as cores de dia, tarde e noite (`DIA`). Fotos em resolução cheia, sem mesa e sem peça. O dono quer o lugar **reconhecível** por padrão: `d` é o desfoque de partida (0 a 100) de cada ambiente, e a barra fica na aba Ambiente. Ambiente novo: arquivo em `pub/`, linha em `AMB` e nome na lista de `src/sw.js` |
 | `pub/vitrine.webp` | bandejas embaixo do balcão de vidro, feitas pelo app com `node testes/vitrine.mjs` |
 | `pub/` | ícones, fontes, prévia e `modelos.webp` (miniaturas dos modelos, na ordem de `MOD`) |
 
@@ -79,7 +79,7 @@ bash testes/tudo.sh       # precisa do Chrome (variável CHROME para outro camin
 
 `node testes/olho.mjs pasta lista.json` gera imagens de conferência (peça, ângulo, cenário).
 
-Testado na entrega da 1.3.0: 378 combinações de modelo e medida mais 112 montagens por trechos (2117 verificações), 133 verificações de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
+Testado na entrega da 1.3.1: 378 combinações de modelo e medida mais 112 montagens por trechos (2117 verificações), 138 verificações de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
 
 ## Medidas: o que foi conferido
 

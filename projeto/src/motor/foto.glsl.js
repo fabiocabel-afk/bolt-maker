@@ -3,7 +3,7 @@ import { TEXGL } from './tex.js';
 export const VS = `in vec3 position; void main(){ gl_Position = vec4(position.xy, 0., 1.); }`;
 const HEAD = `precision highp float; precision highp int; precision highp sampler2D;\n`;
 export const trace = kinds => HEAD + `layout(location = 0) out vec4 oC; layout(location = 1) out vec4 oF;
-uniform sampler2D tN, tT, tM, tE, tS, tL, tBg, tImg, tP, tB, pC, pF; uniform vec2 uRes; uniform int uFr, uMode; uniform float uPix, uEps, uFz, uEi, uRot, uKc, uClamp; uniform bool uFloor, uSolid, uHasL; uniform vec3 uFa, uE0, uBgX, uKd, uKe; uniform mat4 uCi; uniform vec3 uCp;
+uniform sampler2D tN, tT, tM, tE, tS, tL, tBg, tImg, tP, tB, tPl, pC, pF; uniform vec2 uRes; uniform int uFr, uMode; uniform float uPix, uEps, uFz, uEi, uRot, uKc, uClamp; uniform bool uFloor, uSolid, uHasL, uPl; uniform vec3 uFa, uE0, uBgX, uKd, uKe; uniform mat4 uCi; uniform vec3 uCp;
 ${TEXGL(kinds)}
 #define PI 3.14159265
 uint rs; float rnd() { rs = rs * 747796405u + 2891336453u; uint w = ((rs >> ((rs >> 28u) + 4u)) ^ rs) * 277803737u; w = (w >> 22u) ^ w; return float(w) * (1. / 4294967296.); }
@@ -57,7 +57,7 @@ void path(vec3 ro, vec3 rd, out vec3 C, out vec4 F, out vec4 fN, out vec3 fA) {
   vec3 th = vec3(1.), S = vec3(0.); float pb = -1., px = 0., dist = 0.; bool via = false, see = true, fl = false; F = vec4(0.); C = vec3(0.); fN = vec4(0., 0., 0., 1e4); fA = vec3(1.); int glass = 0;
   for (int b = 0; b < 14; b++) {
     float t = 1e30; vec2 bc; int mi; int id = closest(ro, rd, t, bc, mi); bool flo = false; if (uFloor && rd.z < 0. && ro.z > uFz) { float tf = (uFz - ro.z) / rd.z; if (tf < t) { t = tf; flo = true; } }
-    if (!flo && id < 0) { if (see) { if (uSolid) { if (b == 0) { F = vec4(1.); return; } S += th * uBgX; } else S += th * textureLod(tBg, eq(rd), 0.).rgb; break; } if (via) break; float w = 1.; if (pb >= 0.) w = mis(pb, envPdf(eq(rd))); S += min(th * envL(rd) * w, vec3(uClamp * 4.)); if (dot(rd, uKd) > uKc) S += min(th * uKe * (pb < 0. ? 1. : mis(pb, keyPdf())), vec3(uClamp * 4.)); break; }
+    if (!flo && id < 0) { if (see) { if (uSolid) { if (b == 0) { F = vec4(1.); return; } S += th * uBgX; } else S += th * (uPl && b == 0 ? textureLod(tPl, gl_FragCoord.xy / uRes, 0.).rgb : textureLod(tBg, eq(rd), 0.).rgb); break; } if (via) break; float w = 1.; if (pb >= 0.) w = mis(pb, envPdf(eq(rd))); S += min(th * envL(rd) * w, vec3(uClamp * 4.)); if (dot(rd, uKd) > uKc) S += min(th * uKe * (pb < 0. ? 1. : mis(pb, keyPdf())), vec3(uClamp * 4.)); break; }
     vec3 P = ro + rd * t, V = -rd, Ng, N, Nc; Mat m; px += t * (pb < 0. ? uPix : .06); 
     if (flo) { P.z = uFz; Ng = N = Nc = vec3(0., 0., 1.); m = Mat(uFa, 1., 0., 0., 0., 1., vec3(0.), 0., 0.); if (b == 0) { fl = true; m.base = vec3(1.); fN = vec4(N, t); if (uMode == 1) { F = vec4(1.); return; } } }
     else {
