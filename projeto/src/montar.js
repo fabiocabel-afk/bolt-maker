@@ -1,7 +1,7 @@
 // Da ficha da peça às formas na cena: corpo, anel de nylon, acompanhantes, e como a peça fica apoiada.
 import { Matrix4, Euler, Vector3 } from 'three';
 import * as G from './motor/geo.js';
-import { MOD, medidas, acha } from './pecas.js';
+import { MOD, medidas, acha, vao } from './pecas.js';
 import { deita } from './trechos.js';
 export const ACAB = {
   zb: ['Zincado branco', { m: 'aluminio', c: '#c9d0d6', b: 74 }], za: ['Zincado amarelo', { m: 'bicro', c: '#d2ab55', b: 74 }], inox: ['Inox polido', { m: 'aco', c: '#c9cdd2', b: 86 }], escov: ['Inox escovado', { m: 'escovado', c: '#b9bdc2', b: 62 }], ox: ['Oxidado preto', { m: 'oxidado', c: '#2a2a2e', b: 52 }], fogo: ['Galvanizado a fogo', { m: 'galv', c: '#a4a9ab', b: 36 }], lam: ['Zinco lamelar', { m: 'aluminio', c: '#a9adaf', b: 42 }], aco: ['Aço sem tratamento', { m: 'aco', c: '#8f9296', b: 58 }], crom: ['Cromado', { m: 'aco', c: '#e2e5e9', b: 95 }],
@@ -16,12 +16,12 @@ export const ANG = {
 ANG.arruela = ANG.porca; POSES.especial = POSES.parafuso; ANG.especial = { persp: ANG.parafuso.persp, perfil: ANG.parafuso.perfil, cima: ['Vista de cima', 'deit', 0, 89.95], ...ANG.parafuso, pe: ['Em pé', 'cima', 30, 16] };
 const TIPO = { parafuso: 'pf', porca: 'pc', arruela: 'ar', especial: 'tr' }, rad = Math.PI / 180, NYLON = { m: 'pace', c: '#e9e4d6', b: 45 };
 export const podeKit = q => q.t === 'parafuso' && ['mm', 'un'].includes(acha(q.mod, q.bit)?.fx) && !['prisio'].includes(q.mod);
-/** Só cabeça de topo plano e sem encaixe tem lugar para letras. */
-export const podeGravar = q => q.t === 'especial' ? ['sext', 'quad', 'cil'].includes(q.p.tr[0].k) && !q.p.fu.some(f => f.k !== 'lado' && (f.lado === 'cima' || f.k === 'eixo' && !f.p)) : q.t === 'parafuso' && ['sext', 'quad', 'cil'].includes(q.p.cab) && q.p.enc === 'nenhum';
+/** Cabeça de topo plano, com sobra em volta do que já estiver aberto nela. */
+export const podeGravar = q => q.t === 'especial' ? ['sext', 'quad', 'cil', 'pla'].includes(q.p.tr[0].k) && vao({ fu: q.p.fu }) < (q.p.tr[0].s || q.p.tr[0].d) * .36 : q.t === 'parafuso' && ['sext', 'quad', 'cil', 'esc'].includes(q.p.cab) && vao(q.p) < q.p.hs * .36;
 /** Peças em posição de fábrica: eixo Z, apoio da cabeça em z = 0 e a ponta para baixo. */
 export function partes(q) {
   const L = [], pe = (id, t, p, mat, z = 0, v = 0) => L.push({ id, t, p, mat, z, v }), nut = (id, p, mat, z, v) => { pe(id, 'pc', p, mat, z, v); if (p.mp === 'auto') pe(id + 'n', 'ny', p, NYLON, z, v); };
-  const mat = q.us > 0 ? { ...q.mat, us: q.us } : q.mat, gv = podeGravar(q) && (q.marca?.a || q.marca?.b) ? { gv: [q.marca.a, q.marca.b] } : {}; q = { ...q, mat };
+  const mat = q.us > 0 ? { ...q.mat, us: q.us } : q.mat, gv = podeGravar(q) && (q.marca?.a || q.marca?.b) ? { gv: q.marca } : {}; q = { ...q, mat };
   if (q.t !== 'porca') pe('corpo', TIPO[q.t], { ...q.p, ...gv }, q.mat); else nut('corpo', q.p, q.mat, 0);
   if (podeKit(q) && q.kit) { const un = acha(q.mod, q.bit).fx === 'un', po = un || !q.kit.po ? 'p934' : q.kit.po, mp = medidas(acha(po, q.bit) ? po : 'p934', q.bit), a = medidas('a125', q.bit), s = medidas('a127', q.bit); let z = -q.p.l + 2 * q.p.passo; if (q.kit.po) { nut('po', { ...mp, d: q.p.d, passo: q.p.passo, rp: q.p.rp, rs: q.p.rs }, q.mat, z + mp.z, 1); z += mp.z; } if (q.kit.ap) { pe('ap', 'ar', { ...s, ab: s.h * .12 }, q.mat, z); z += s.h * 1.12; } if (q.kit.al) { pe('al', 'ar', a, q.mat, z); z += a.h; } if (z > .01) L.aviso = 'O parafuso é curto demais para estes acompanhantes.'; }
   return L;
@@ -41,5 +41,5 @@ export function nos(q, k = q.pose, qual = 1, giro = 0) {
   const c = a[0] > 1e8 ? [0, 0, 0] : [-(a[0] + b[0]) / 2, -(a[1] + b[1]) / 2, -a[2]], e = new Euler(), gz = new Matrix4().makeRotationZ(giro * rad); N.raio = a[0] > 1e8 ? 0 : Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2; N.forEach(n => { n.m.premultiply(new Matrix4().makeTranslation(...c)).premultiply(gz); e.setFromRotationMatrix(n.m, 'ZYX'); n.rot = [e.x, e.y, e.z].map(x => x / rad); v.setFromMatrixPosition(n.m); n.pos = [v.x, v.y, v.z]; delete n.m; }); N.aviso = L.aviso; return N;
 }
 /** Medidas ainda iguais às da norma? */
-export function fiel(q) { if (q.t === 'especial' || MOD[q.mod].ge) return true; const a = medidas(q.mod, q.bit, q.p.l), fora = ['l', 'lr', 'cp', 'pl', 'br', 'qc', 'qcs', 'fg', 'ab']; return Object.keys(a).every(k => fora.includes(k) || typeof a[k] !== 'number' ? fora.includes(k) || a[k] === q.p[k] : Math.abs(a[k] - q.p[k]) < 1e-6); }
+export function fiel(q) { if (q.t === 'especial' || MOD[q.mod].ge) return true; if (q.p.fu?.length) return false; const a = medidas(q.mod, q.bit, q.p.l), fora = ['l', 'lr', 'cp', 'pl', 'br', 'qc', 'qcs', 'fg', 'ab']; return Object.keys(a).every(k => fora.includes(k) || typeof a[k] !== 'number' ? fora.includes(k) || a[k] === q.p[k] : Math.abs(a[k] - q.p[k]) < 1e-6); }
 export { MOD };

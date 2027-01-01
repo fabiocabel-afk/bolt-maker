@@ -8,7 +8,7 @@ Aplicativo web (PWA) em português que cria **parafusos, porcas e arruelas em 3D
 
 Nasceu do ProductMaker (modelador 3D do mesmo dono, repositório `fabiocabel-afk/product-maker`), que segue em outra conversa. Os dois são **independentes**: o motor foi copiado, e mudar um não muda o outro. Não altere o repositório do ProductMaker a partir daqui.
 
-Versão atual: 1.5.0 (01/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
+Versão atual: 1.7.0 (01/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
 
 ## O que o dono pediu, nas palavras do pedido
 
@@ -25,11 +25,17 @@ Versão atual: 1.5.0 (01/01/2027). "BoltMaker" é um nome provisório: para troc
 1. Feito na 1.1.0 e na 1.3.0: nove ambientes em foto (imagens de IA que ele mandou), superfícies que combinam, fundo infinito com qualquer superfície, balcão de vidro e folha de projeto com o desenho da peça. Ideias deixadas de fora: lápis, caneta e objetos em volta; quinas gastas; trocar por fotos reais.
 2. Feito na 1.2.0: **montagem por trechos** (aba Especiais). Falta trocar as medidas provisórias do pino esférico, do soquete e da haste pelas reais. Ainda não há peças dobradas (gancho, grampo em U), ponta de broca nos trechos, nem raio de concordância entre trechos.
 3. Feito na 1.5.0: exemplos fixos e projetos, botão Outro modelo, nome sugerido pelas escolhas e nome próprio para acabamento.
-   **Próximo, pedido em 01/01/2027 (propor antes de fazer):** (a) cavidade na cabeça com fundo reto, arredondado, quadrado ou cônico, e furos que atravessam, em qualquer parafuso, não só nos especiais; (b) gravação livre: texto em círculo, em linha reta ou em cruz (4 letras em volta do centro), com posição, tamanho e profundidade, cavada ou em relevo. Hoje só há duas linhas em arco, cavadas, em cabeça de topo plano (`letras()` em `pecas.js`).
+   Feito na 1.7.0: construção por etapas com a grade; cavidades, furos e gravação livre em qualquer peça. Falta: gravação em cabeça abaulada, esférica ou na lateral (a letra precisa seguir a curva); raio de concordância entre trechos.
 4. Ficha técnica completa e PDF para a produção. A folha com vistas, corte, detalhe da rosca e legenda já existe em `src/folha.js` e serve de base. Tolerâncias: quem define é a fábrica.
 5. Catálogo em PDF, com escolha e ordem dos itens, neste mesmo app.
 6. **Receber o catálogo antigo**: ver o formato, decidir entre importar os itens ou integrar. O caminho de entrada de dados é `limpa()` em `src/main.js`; cada item precisa pelo menos de `mod`, `bit` e `p.l`.
 7. Ideias ainda não pedidas: gerar as imagens de várias peças de uma vez, vídeo girando (o ProductMaker já tem), rosca fina, quinas gastas.
+
+Regras da 1.7.0:
+- **Medidas é uma etapa por vez**, da cabeça para a ponta (`etapas()`, `passo()`, `navega()` em `main.js`; campos em `ABAS`). Nas especiais, cada parte é uma parada. O voltar do celular volta uma etapa.
+- **Área de construção** (`obra`, `poeObra()`): Medidas abre numa grade, sem cenário (`S.setCena(null)`), e dá para olhar por baixo. O botão no título troca para o cenário e o app lembra. Nas outras abas, o cenário volta.
+- **Furos** ficam em `q.p.fu` em qualquer tipo de peça (`FUR`, `corta()`, `fura()` em `trechos.js`); `corpoDe()` dá o contorno da peça comum. A chave só existe quando há furo.
+- **Gravação** em `q.marca` (`limpaGrav()`, `letras()` em `pecas.js`): arco, círculo, linha ou cruz, cavada ou em relevo. `vao()` diz o raio já aberto no topo; o texto fica em volta.
 
 Regras da 1.5.0: o app é para **qualquer empresa**, não só a do cunhado, e deve deixar criar peças que ainda não existem. Os exemplos moram no código (`MOD` sem `ge`), nunca no banco: `meta.ex` marca um exemplo aberto, e qualquer mudança fora cenário e posição chama `viraProjeto()`. Tudo o que está no banco é projeto da pessoa. `gPf`, `gPc`, `gAr` e `tZero` são as peças simples de Outro modelo; `gPf`/`gPc`/`gAr` ficam no fim de `MOD` e fora das miniaturas. `nomeAuto()` monta o nome; `sugere()` evita dois iguais.
 
@@ -85,7 +91,7 @@ bash testes/tudo.sh       # precisa do Chrome (variável CHROME para outro camin
 
 `node testes/olho.mjs pasta lista.json` gera imagens de conferência (peça, ângulo, cenário).
 
-Testado na entrega da 1.5.0: 432 combinações de modelo e medida mais 113 montagens por trechos (2406 verificações), 232 verificações de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
+Testado na entrega da 1.7.0: 432 combinações de modelo e medida mais 113 montagens por trechos (2700 verificações), 336 verificações de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
 
 ## Medidas: o que foi conferido
 

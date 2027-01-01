@@ -87,6 +87,8 @@ export function setCena(c) {
 let amb = 1; const shade = () => { floor.material.opacity = (bg === 'escuro' ? .5 : .22) * Math.min(1, amb * 1.2); };
 /** Luz do estúdio de 0 a 100: baixar deixa as peças acesas aparecerem. */
 export function setAmb(v = 100) { amb = v / 100; scene.environmentIntensity = .85 * Math.max(.015, amb); key.intensity = 1.1 * amb; shade(); if (objs.size) emit(); redraw(); }
+/** Tamanho, em mm, de cada quadrado da grade. */
+export const passoGrade = () => gStep;
 export let gridOn = true; export function setGrid(v) { gridOn = v; if (grid) grid.visible = v && !cn; redraw(); }
 function fitGrid(d) { const s = d < 60 ? 1 : 10 ** Math.max(1, Math.ceil(Math.log10(d / 900)) + 1); if (s === gStep) return; gStep = s; if (grid) { scene.remove(grid); grid.geometry.dispose(); grid.material.dispose(); } const dk = isDark(); grid = new THREE.GridHelper(s * 40, 40, dk ? '#8a7f98' : '#a79fb3', dk ? '#4b4456' : '#d3cedb'); grid.rotation.x = Math.PI / 2; grid.position.z = -.02; grid.material.transparent = true; grid.material.opacity = dk ? .35 : .7; grid.raycast = () => {}; grid.visible = gridOn && !cn; scene.add(grid); }
 
@@ -280,7 +282,7 @@ let paused = false; export const pause = v => { paused = v; if (!v) redraw(); };
 export const VIEWS = { iso: ['Isométrica', 45, 35.26], frente: ['Frente', 0, 0], direita: ['Lado direito', 90, 0], tras: ['Trás', 180, 0], esquerda: ['Lado esquerdo', -90, 0], topo: ['Topo', 0, 89.95] };
 export function goView(k) { const [, az, el] = VIEWS[k], a = az * Math.PI / 180, e = el * Math.PI / 180; ang = 0; frame(null, [Math.sin(a) * Math.cos(e), -Math.cos(a) * Math.cos(e), Math.sin(e)]); if (cn) { ang = k === 'iso' ? 0 : a; applySpin(); lights(); } redraw(); }
 /** BoltMaker: olha de um azimute e uma altura quaisquer, com a luz acompanhando. */
-export function olha(az, el, luz = true) { const a = az * Math.PI / 180, e = Math.min(89.95, el) * Math.PI / 180; ang = 0; frame(null, [Math.sin(a) * Math.cos(e), -Math.cos(a) * Math.cos(e), Math.sin(e)]); if (cn && luz) { ang = a; applySpin(); lights(); } redraw(); }
+export function olha(az, el, luz = true) { const a = az * Math.PI / 180, e = Math.max(-89.95, Math.min(89.95, el)) * Math.PI / 180; ang = 0; frame(null, [Math.sin(a) * Math.cos(e), -Math.cos(a) * Math.cos(e), Math.sin(e)]); if (cn && luz) { ang = a; applySpin(); lights(); } redraw(); }
 /** Tudo o que a foto realista precisa, já com a câmera da imagem final. */
 export function photoScene(w, h, exact) {
   const im = world.children.filter(o => o.userData.img && o.visible); im.forEach(o => { o.visible = false; }); const pos = cam.position.clone(), tg = orbit.target.clone(); aim(w, h, false, exact); if (cena.slab) cena.slab.updateMatrixWorld(true);
