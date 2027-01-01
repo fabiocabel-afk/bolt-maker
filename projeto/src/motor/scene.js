@@ -75,7 +75,7 @@ export const isDark = () => cn ? cn.dark : bg === 'escuro' || bg === 'roxo';
 const giroCam = () => { const v = cam.position.clone().sub(orbit.target); return Math.atan2(v.x, -v.y); };
 /** O cenário atual tem foto no fundo? */
 export const temFoto = () => !!cn?.foto;
-export const temFolha = () => !!cn && cena.folha, folha = c => { cena.desenhoFolha(c); redraw(); };
+export const temFolha = () => !!cn && cena.folha, folha = c => { cena.desenhoFolha(c); redraw(); }, infoFolha = () => cn ? cena.info : null, maxTex = () => Math.min(4096, R.capabilities.maxTextureSize);
 /** Liga, ajusta ou desliga (null) o cenário de apresentação. */
 export function setCena(c) {
   const was = cn; cn = cena.set(c); if (cn?.foto && !was?.foto) ang = giroCam(); // BoltMaker: o fundo em foto nasce de frente para a câmera
@@ -159,7 +159,7 @@ let vazioK = 1; export const setVazio = k => { vazioK = k; }; // tamanho da mesa
 export function frame(ids, dir, tudo) {
   let b = bounds(ids); if (b.isEmpty() && !ids) b = caixaRefs(); if (b.isEmpty()) b = new THREE.Box3(new THREE.Vector3(-30, -30, 0).multiplyScalar(vazioK), new THREE.Vector3(30, 30, 30).multiplyScalar(vazioK));
   if (!ids && bs && !bs.gr) b = withBase(b); if (tudo && cena.dim) b.union(new THREE.Box3(new THREE.Vector3(-cena.dim[0] / 2, -cena.dim[1] / 2, 0), new THREE.Vector3(cena.dim[0] / 2, cena.dim[1] / 2, 0)));
-  enquadra(b, dir);
+  if (!ids && !bs && cn && cena.folha) { const r = b.getSize(new THREE.Vector3()).length() / 2; b.expandByScalar(r * .22); } enquadra(b, dir);
 }
 function enquadra(b, dir) {
   const c = b.getCenter(new THREE.Vector3()), r = Math.max(2, b.getSize(new THREE.Vector3()).length() / 2), fw = Math.max(.25, (W - padL - padR) / W), fh = Math.max(.25, (H - padB - padT) / H - (padT ? .02 : .1)), t = Math.tan(cam.fov / 2 * Math.PI / 180), d = r / Math.min(t * fh, t * cam.aspect * fw) * 1.02;
@@ -254,7 +254,8 @@ function aim(w, h, transparent, exact, giro) {
     let d = b.getSize(V([])).length() / 2 / (t * Math.min(1, w / h)) * 1.1;
     if (giro) { P.push(...giro); c.x = eixo().x; c.y = eixo().y; } else world.children.filter(o => o.visible).forEach(o => { const q = new THREE.Box3().setFromObject(o, true); for (let i = 0; i < 8; i++) P.push(V([i & 1 ? q.max.x : q.min.x, i & 2 ? q.max.y : q.min.y, i & 4 ? q.max.z : q.min.z])); });
     if (bs && !bs.gr && !giro) for (let i = 0; i < 48; i++) { const a = i / 24 * Math.PI, sq = doc_circ() ? 1 : 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); for (const z of [bs.z, bs.z - bs.t]) P.push(V([bs.c.x + Math.cos(a) * sq * bs.box[0], bs.c.y + Math.sin(a) * sq * bs.box[1], z])); }
-    for (let k = 0; k < 5; k++) { cam.position.copy(c).addScaledVector(v, d); cam.lookAt(c); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); const N = P.map(p => p.clone().project(cam)), X = N.map(p => p.x), Y = N.map(p => p.y), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y); c.addScaledVector(V([]).setFromMatrixColumn(cam.matrixWorld, 0), (x0 + x1) / 2 * d * t * cam.aspect).addScaledVector(V([]).setFromMatrixColumn(cam.matrixWorld, 1), (y0 + y1) / 2 * d * t); d *= Math.max(x1 - x0, y1 - y0) / 2 / (cn && !transparent ? bs ? .74 : .66 : .84); }
+    for (let k = 0; k < 5; k++) { cam.position.copy(c).addScaledVector(v, d); cam.lookAt(c); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); const N = P.map(p => p.clone().project(cam)), X = N.map(p => p.x), Y = N.map(p => p.y), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y); c.addScaledVector(V([]).setFromMatrixColumn(cam.matrixWorld, 0), (x0 + x1) / 2 * d * t * cam.aspect).addScaledVector(V([]).setFromMatrixColumn(cam.matrixWorld, 1), (y0 + y1) / 2 * d * t); d *= Math.max(x1 - x0, y1 - y0) / 2 / (cn && !transparent ? bs ? .74 : cena.folha ? .52 : .66 : .84); }
+    if (!bs && !giro && !transparent && cena.folha) c.addScaledVector(V([]).setFromMatrixColumn(cam.matrixWorld, 1), -d * t * .2); // com a folha, a peça sobe um pouco e o desenho aparece na frente dela
     if (giro) orbit.target.copy(c); cam.position.copy(c).addScaledVector(v, d); cam.lookAt(c); cam.near = Math.max(.02, d / 400); cam.far = d * 12 + 3000;
   }
   cam.updateProjectionMatrix(); cam.updateMatrixWorld();

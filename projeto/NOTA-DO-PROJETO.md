@@ -8,7 +8,7 @@ Aplicativo web (PWA) em português que cria **parafusos, porcas e arruelas em 3D
 
 Nasceu do ProductMaker (modelador 3D do mesmo dono, repositório `fabiocabel-afk/product-maker`), que segue em outra conversa. Os dois são **independentes**: o motor foi copiado, e mudar um não muda o outro. Não altere o repositório do ProductMaker a partir daqui.
 
-Versão atual: 1.3.2 (01/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
+Versão atual: 1.4.0 (01/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
 
 ## O que o dono pediu, nas palavras do pedido
 
@@ -25,7 +25,7 @@ Versão atual: 1.3.2 (01/01/2027). "BoltMaker" é um nome provisório: para troc
 1. Feito na 1.1.0 e na 1.3.0: nove ambientes em foto (imagens de IA que ele mandou), superfícies que combinam, fundo infinito com qualquer superfície, balcão de vidro e folha de projeto com o desenho da peça. Ideias deixadas de fora: lápis, caneta e objetos em volta; quinas gastas; trocar por fotos reais.
 2. Feito na 1.2.0: **montagem por trechos** (aba Especiais). Falta trocar as medidas provisórias do pino esférico, do soquete e da haste pelas reais. Ainda não há peças dobradas (gancho, grampo em U), ponta de broca nos trechos, nem raio de concordância entre trechos.
 3. **Próximo:** exemplos fixos e projetos (marca "Exemplo": quem altera ganha um projeto novo; catálogo separado em Exemplos e Meus projetos).
-4. Ficha técnica completa e PDF para a produção. A folha A3 com legenda já existe em `folha()` (`src/desenho.js`) e serve de base. Tolerâncias: quem define é a fábrica.
+4. Ficha técnica completa e PDF para a produção. A folha com vistas, corte, detalhe da rosca e legenda já existe em `src/folha.js` e serve de base. Tolerâncias: quem define é a fábrica.
 5. Catálogo em PDF, com escolha e ordem dos itens, neste mesmo app.
 6. **Receber o catálogo antigo**: ver o formato, decidir entre importar os itens ou integrar. O caminho de entrada de dados é `limpa()` em `src/main.js`; cada item precisa pelo menos de `mod`, `bit` e `p.l`.
 7. Ideias ainda não pedidas: gerar as imagens de várias peças de uma vez, vídeo girando (o ProductMaker já tem), rosca fina, quinas gastas.
@@ -54,7 +54,8 @@ Na raiz do repositório fica o **site pronto** (o que o GitHub Pages mostra). O 
 | `src/guarda.js` | catálogo no aparelho (IndexedDB `boltmaker`, tabela `pecas`) |
 | `src/motor/` | cópia do motor do ProductMaker 1.22.0. As mudanças feitas aqui estão marcadas com "BoltMaker" |
 | `src/motor/fundo.js` e `pub/amb-*.webp` | os ambientes (`AMB`), o desfoque e as cores de dia, tarde e noite (`DIA`). Fotos em resolução cheia, sem mesa e sem peça. O dono quer o lugar **reconhecível** por padrão: `d` é o desfoque de partida (0 a 100) de cada ambiente, e a barra fica na aba Ambiente. Ambiente novo: arquivo em `pub/`, linha em `AMB` e nome na lista de `src/sw.js` |
-| `pub/vitrine.webp` | bandejas embaixo do balcão de vidro, feitas pelo app com `node testes/vitrine.mjs` |
+| `src/folha.js` | folha de projeto em tamanho de verdade (A4; A3 ou maior em peça comprida), uma só, com a ponta levantada. Nunca encolhe: em base pequena não aparece (`mede()` em `cena.js`) |
+| `src/motor/vitrine.js` | balcão de vidro: peças simples em 3D embaixo, espelho da peça no vidro. Em base redonda ou retangular vira só uma placa de vidro |
 | `pub/` | ícones, fontes, prévia e `modelos.webp` (miniaturas dos modelos, na ordem de `MOD`) |
 
 ## Como a peça é guardada
@@ -79,7 +80,7 @@ bash testes/tudo.sh       # precisa do Chrome (variável CHROME para outro camin
 
 `node testes/olho.mjs pasta lista.json` gera imagens de conferência (peça, ângulo, cenário).
 
-Testado na entrega da 1.3.1: 378 combinações de modelo e medida mais 112 montagens por trechos (2117 verificações), 138 verificações de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
+Testado na entrega da 1.4.0: 378 combinações de modelo e medida mais 112 montagens por trechos (2117 verificações), 188 verificações de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
 
 ## Medidas: o que foi conferido
 

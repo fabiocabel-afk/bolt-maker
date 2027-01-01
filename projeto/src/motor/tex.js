@@ -7,7 +7,7 @@ const COMMON = /* glsl */`
 varying vec3 vPm; varying vec3 vNm;
 uniform vec4 uA; uniform vec4 uC; uniform vec3 uDk; uniform float uE; uniform mat3 uAx; uniform vec3 uSd;
 #if KIND == 18
-uniform sampler2D uTx; varying vec3 vVl; vec3 imagem(vec2 u, float l) { return textureLod(uTx, u, l).rgb; }
+uniform sampler2D uTx; varying vec3 vVl; float largIm() { return float(textureSize(uTx, 0).x); } vec3 imagem(vec2 u, float l) { return textureLod(uTx, u, l).rgb; }
 #endif
 float pH = 0.; float pR = 0.;
 float h1(vec3 p) { uvec3 q = uvec3(ivec3(floor(p))) * uvec3(1597334673U, 3812015801U, 2798796415U); uint n = (q.x ^ q.y ^ q.z) * 1597334673U; n ^= n >> 15; n *= 2246822519U; n ^= n >> 13; return float(n) * (1. / 4294967295.); }
@@ -94,7 +94,7 @@ vec3 material(vec3 base) { // (a cor já chega ajustada à luz do estúdio)
   #elif KIND == 18
     // imagem deitada: folha de papel (fundo 0) ou bandeja embaixo do vidro (fundo > 0, com o desvio que o vidro causa)
     vec3 vl = uAx * normalize(vVl); bool me = uC.z > .5; vec2 p = (me ? vec2(m.z, m.x) : m.xy) - uA.zw, vd = me ? vec2(vl.z, vl.x) : vl.xy; float le = length(vd), se = le / 1.5; p -= uC.x * (le > 1e-4 ? vd / le : vec2(0.)) * se / sqrt(max(.1, 1. - se * se)); vec2 u = p / uA.xy + .5;
-    c = base * imagem(u, log2(max(1., px * 2048. / uA.x)) + uC.y); if (me) { c = mix(c, c * vec3(.86, 1., .95), .8); if (w.y < .5) c = vec3(.03, .17, .13); }
+    c = base * imagem(u, log2(max(1., px * largIm() / uA.x)) + uC.y); if (me) { c = mix(c, c * vec3(.86, 1., .95), .8); if (w.y < .5) c = vec3(.03, .17, .13); }
   #elif KIND == 12
     float a = fb(q * .045), b = fb(q * .2 + 5.); c = base * (.78 + .44 * a) * (.93 + .14 * b); pH = a * .35;
   #endif
@@ -104,7 +104,7 @@ vec3 material(vec3 base) { // (a cor já chega ajustada à luz do estúdio)
 export function TEXGL(kinds) {
   let s = COMMON.slice(COMMON.indexOf('float pH = 0.;')); s = s.replace(/vec3 bumpP\([\s\S]*?\n(?=vec3 material)/, '').replace('vec3 material(vec3 base) {', 'vec3 material(int kd, vec3 base) {').replace('length(fwidth(m)) * .6', 'gPx / uE').replace(/#if KIND == 1\n/, 'if (kd < 0) {\n#elif KIND == 1\n');
   const p = s.split(/\n?\s*#elif KIND == /), last = p.pop().split('#endif'); let o = p[0]; for (const b of [...p.slice(1), last[0]]) { const k = parseInt(b); if (kinds.includes(k)) o += `\n} else if (kd == ${k}) {` + b.slice(String(k).length); }
-  return 'vec3 vPm, vNm, vVl; int gId; vec3 imagem(vec2 u, float l) { return gId == 0 ? textureLod(tP, u, l).rgb : textureLod(tB, u, l).rgb; } vec4 uA, uC; vec3 uDk; float uE, gPx; mat3 uAx; vec3 uSd;\n' + o + '\n}' + last[1];
+  return 'vec3 vPm, vNm, vVl; int gId; float largIm() { return float(textureSize(tP, 0).x); } vec3 imagem(vec2 u, float l) { return gId == 0 ? textureLod(tP, u, l).rgb : textureLod(tB, u, l).rgb; } vec4 uA, uC; vec3 uDk; float uE, gPx; mat3 uAx; vec3 uSd;\n' + o + '\n}' + last[1];
 }
 /** Liga uma textura calculada a um material físico. p = { k, a, c, d, rel }, mt = material da peça, ax = eixos [lado, espessura, veio]. */
 export function procedural(m, p, mt, base0, ax) {
