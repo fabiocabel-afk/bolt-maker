@@ -8,7 +8,7 @@ Aplicativo web (PWA) em português que cria **parafusos, porcas e arruelas em 3D
 
 Nasceu do ProductMaker (modelador 3D do mesmo dono, repositório `fabiocabel-afk/product-maker`), que segue em outra conversa. Os dois são **independentes**: o motor foi copiado, e mudar um não muda o outro. Não altere o repositório do ProductMaker a partir daqui.
 
-Versão atual: 1.1.0 (31/12/2026). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
+Versão atual: 1.2.0 (01/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
 
 ## O que o dono pediu, nas palavras do pedido
 
@@ -23,7 +23,7 @@ Versão atual: 1.1.0 (31/12/2026). "BoltMaker" é um nome provisório: para troc
 ## O que falta, na ordem provável
 
 1. Feito na 1.1.0: fundo em foto, madeira de oficina, marcas de uso e gravação na cabeça. Falta trocar a foto do fundo pelas fotos reais do almoxarifado (dia, tarde e noite), quando ele mandar.
-2. **Montagem por trechos** (cabeça, pescoço, sextavado, corpo, rosca, esfera, cavidade, furo, ponta, em qualquer ordem), com o pino esférico como primeiro teste. Peças dobradas ficam para depois.
+2. Feito na 1.2.0: **montagem por trechos** (aba Especiais). Falta trocar as medidas provisórias do pino esférico, do soquete e da haste pelas reais. Ainda não há peças dobradas (gancho, grampo em U), ponta de broca nos trechos, nem raio de concordância entre trechos.
 3. Exemplos fixos e projetos.
 4. Ficha técnica completa e PDF para a produção. Tolerâncias: quem define é a fábrica.
 5. Catálogo em PDF, com escolha e ordem dos itens, neste mesmo app.
@@ -46,7 +46,8 @@ Na raiz do repositório fica o **site pronto** (o que o GitHub Pages mostra). O 
 |---|---|
 | `config.json` | nome, versão e endereço do site |
 | `src/tabelas.js` | medidas por norma. Corrigir uma medida é só aqui |
-| `src/pecas.js` | os 35 modelos (`MOD`), os campos de cada aba (`ABAS`) e as formas extras (flange, broca, porcas e arruelas especiais) |
+| `src/pecas.js` | os 35 modelos de norma e os 7 especiais (`MOD`), os campos de cada aba (`ABAS`) e as formas extras (flange, broca, porcas e arruelas especiais) |
+| `src/trechos.js` | peças por trechos: tipos de trecho (`TRE`), furos e encaixes (`FUR`), exemplos (`ESP`), formas, apoio na mesa, tabela e a conversão de um parafuso comum (`deParafuso`) |
 | `src/montar.js` | acabamentos (`ACAB`), posições (`POSES`), ângulos do catálogo (`ANG`), acompanhantes e apoio na mesa |
 | `src/desenho.js` | desenho com medidas, ficha, nome automático e zip |
 | `src/main.js` | a tela, o histórico, o salvamento, as imagens e a atualização |
@@ -57,7 +58,7 @@ Na raiz do repositório fica o **site pronto** (o que o GitHub Pages mostra). O 
 
 ## Como a peça é guardada
 
-`{ t, mod, bit, p, ac, mat, us, marca, kit, pose, cen, nome, meu, cod, ficha }`: tipo, modelo, medida, medidas em **milímetros**, acabamento, material, acompanhantes, posição, cenário, nome, se o nome foi escolhido pela pessoa, código e dados da ficha. Parafuso: eixo Z, apoio da cabeça em z = 0 e ponta em z = -l; na cabeça escareada, o topo é z = 0. `us` = marcas de uso (0 a 100); `marca` = letras da cabeça, `a` em cima e `b` embaixo; `cen.cv` = sujeira da bancada. Peça da 1.0.0 abre com `us` 0 e sem letras. Tudo o que vem de arquivo passa por `limpa()`. **Campos novos precisam entrar em `limpa()`**, senão somem ao reabrir.
+`{ t, mod, bit, p, ac, mat, us, marca, kit, pose, cen, nome, meu, cod, ficha }`: tipo, modelo, medida, medidas em **milímetros**, acabamento, material, acompanhantes, posição, cenário, nome, se o nome foi escolhido pela pessoa, código e dados da ficha. Peça especial (`t: 'especial'`): `p = { tr: [...], fu: [...] }`, sem medida de norma (`bit` vazio); `limpaTr()` confere tudo, e campo novo precisa estar em `p:` e em `f:` do tipo. Topo em z = 0 e uma face do sextavado virada para +X. O comprimento da esfera depende dos vizinhos (`medir`). Parafuso: eixo Z, apoio da cabeça em z = 0 e ponta em z = -l; na cabeça escareada, o topo é z = 0. `us` = marcas de uso (0 a 100); `marca` = letras da cabeça, `a` em cima e `b` embaixo; `cen.cv` = sujeira da bancada. Peça da 1.0.0 abre com `us` 0 e sem letras. Tudo o que vem de arquivo passa por `limpa()`. **Campos novos precisam entrar em `limpa()`**, senão somem ao reabrir.
 
 ## Montar, testar e publicar
 
@@ -77,7 +78,7 @@ bash testes/tudo.sh       # precisa do Chrome (variável CHROME para outro camin
 
 `node testes/olho.mjs pasta lista.json` gera imagens de conferência (peça, ângulo, cenário).
 
-Testado na entrega da 1.1.0: 378 combinações de modelo e medida (2021 verificações), 86 verificações de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
+Testado na entrega da 1.2.0: 378 combinações de modelo e medida mais 112 montagens por trechos (2117 verificações), 109 verificações de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
 
 ## Medidas: o que foi conferido
 

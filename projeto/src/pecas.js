@@ -1,7 +1,10 @@
 // Os modelos: cada um diz a norma, as medidas que existem e como transformar a tabela em medidas da peça.
 import * as G from './motor/geo.js';
+import { ESP, monta } from './trechos.js';
 import { MM, UN, ST, DM, PM, DU, PU, DS, PS, T, MAD, DMAD, PMAD, SOB, DSOB, PSOB, COMP, POL } from './tabelas.js';
 const r2 = G.r2, rad = Math.PI / 180, isoH = P => r2(.6134 * P);
+/** Roscas comuns para escolher num toque. */
+export const roscas = [...MM.map((n, i) => ({ n, d: DM[i], p: PM[i] })), ...UN.map((n, i) => ({ n, d: DU[i], p: PU[i] }))];
 const FAIXAS = { mm: { b: MM, d: DM, p: PM }, un: { b: UN, d: DU, p: PU }, st: { b: ST, d: DS, p: PS }, mad: { b: MAD, d: DMAD, p: PMAD }, sob: { b: SOB, d: DSOB, p: PSOB } };
 const base = G.defaults(G.TYPES.parafuso.f), baseP = G.defaults(G.TYPES.porca.f);
 const EXTRA = { ponta: 'reta', pl: 8, fd: 0, fe: 1.2 };
@@ -45,17 +48,19 @@ export const MOD = {
   a6797A: { t: 'arruela', n: 'Dentada externa', no: 'DIN 6797-A', fx: { mm: 'din6797' }, m: (x, d) => ({ ma: 'dext', di: x.di, de: x.de, h: x.h, nd: d < 5 ? 8 : d < 9 ? 8 : 10 }), ic: 'adent' },
   a6797J: { t: 'arruela', n: 'Dentada interna', no: 'DIN 6797-J', fx: { mm: 'din6797' }, m: (x, d) => ({ ma: 'dint', di: x.di, de: x.de, h: x.h, nd: d < 5 ? 7 : d < 9 ? 8 : 10 }), ic: 'adeni' },
   a6796: { t: 'arruela', n: 'Cônica, prato', no: 'DIN 6796', fx: { mm: 'din6796' }, m: x => ({ ma: 'prato', di: x.di, de: x.de, h: x.h, ho: x.ho }), ic: 'aprato' },
-  a436: { t: 'arruela', n: 'Quadrada', no: 'DIN 436', fx: { mm: 'din436' }, m: x => ({ ma: 'quad', di: x.di, de: x.de, h: x.h }), ic: 'aquad' }
+  a436: { t: 'arruela', n: 'Quadrada', no: 'DIN 436', fx: { mm: 'din436' }, m: x => ({ ma: 'quad', di: x.di, de: x.de, h: x.h }), ic: 'aquad' },
+  ...Object.fromEntries(Object.entries(ESP).map(([k, e]) => [k, { t: 'especial', so: 1, no: 'Peça por trechos', fx: {}, ...e }]))
 };
-export const TIPOS = { parafuso: 'Parafuso', porca: 'Porca', arruela: 'Arruela' };
+export const TIPOS = { parafuso: 'Parafuso', porca: 'Porca', arruela: 'Arruela', especial: 'Especial' };
 const linha = (tb, i) => tb ? Object.fromEntries(Object.entries(T[tb]).map(([k, a]) => [k, a[i]])) : {};
 /** Medidas que o modelo tem, com a faixa de cada uma. */
-export const bitolas = mod => Object.entries(MOD[mod].fx).flatMap(([fx, tb]) => FAIXAS[fx].b.map((b, i) => ({ b, fx, i, d: FAIXAS[fx].d[i], P: FAIXAS[fx].p[i] })).filter(x => !tb || Object.values(T[tb]).some(a => a[x.i])));
+export const bitolas = mod => MOD[mod].t === 'especial' ? [{ b: '', fx: 'esp', i: 0, d: 0, P: 0 }] : Object.entries(MOD[mod].fx).flatMap(([fx, tb]) => FAIXAS[fx].b.map((b, i) => ({ b, fx, i, d: FAIXAS[fx].d[i], P: FAIXAS[fx].p[i] })).filter(x => !tb || Object.values(T[tb]).some(a => a[x.i])));
 export const acha = (mod, b) => bitolas(mod).find(x => x.b === b);
 export const norma = (mod, b) => acha(mod, b)?.fx === 'un' ? MOD[mod].nu : MOD[mod].no;
 export const comps = q => { const x = acha(q.mod, q.bit); if (x?.fx === 'un') return POL.filter(p => p[1] >= x.d * 1.2 && p[1] <= x.d * 14).map(([n, v]) => [n, v]); const d = q.p.d; return COMP.filter(v => v >= d * 1.4 && v <= Math.max(d * 14, 40)).map(v => [String(v), v]); };
 /** Medidas de tabela. l = comprimento desejado (parafusos). */
 export function medidas(mod, b, l) {
+  if (MOD[mod].t === 'especial') return structuredClone(MOD[mod].p);
   const M = MOD[mod], x = acha(mod, b) || bitolas(mod)[0], y = linha(M.fx[x.fx], x.i), d = x.d, P = x.P;
   if (M.t === 'parafuso') { const L0 = l || comps({ mod, bit: x.b, p: { d } }).reduce((a, [, v]) => Math.abs(v - d * M.lp) < Math.abs(a - d * M.lp) ? v : a, 1e9), L = L0 > 1e8 ? r2(d * M.lp) : L0; const o = { ...base, ...EXTRA, enc: 'nenhum', d, ...(x.fx === 'mm' || x.fx === 'un' ? rs(P) : chapa(P, d)), l: L, ...M.m(y, d, P) }; o.lr = rosca(mod, o); return o; }
   if (M.t === 'porca') return { ...baseP, d, ...rs(P), fg: .3, fd: 0, fe: 1.2, h1: 0, lf: 0, dd: 0, la: 0, ha: 0, ga: 0, ...M.m(y, d, P) };
@@ -69,6 +74,7 @@ const F = (k, l, min, sm, o = {}) => ({ k, l, min, sm, step: .1, u: 'mm', max: 1
 const PF = G.TYPES.parafuso.f, PP = G.TYPES.porca.f, tem = (...c) => p => c.includes(p.cab);
 const muda = (f, o) => ({ ...f, max: f.max ?? 1000, ...o });
 export const ABAS = {
+  especial: [],
   parafuso: [['corpo', 'Corpo', [...pega(PF, ['l', 'd']), muda(PF.find(f => f.k === 'lr'), { l: 'Comprimento da rosca' }), { k: 'ponta', l: 'Ponta', op: [['reta', 'Chanfrada'], ['agulha', 'Agulha'], ['broca', 'Broca']] }, muda(PF.find(f => f.k === 'cp'), { when: p => p.ponta === 'reta' }), F('pl', 'Comprimento da ponta', .5, 30, { when: p => p.ponta !== 'reta' }), F('pd', 'Diâmetro da broca', .5, 20, { when: p => p.ponta === 'broca' })]],
     ['cab', 'Cabeça', [...pega(PF, ['cab', 'hs', 'hb', 'hk', 'br']), F('fd', 'Diâmetro da flange (0 = sem)', 0, 60, { when: tem('sext', 'quad', 'cil') }), F('fe', 'Espessura da borda da flange', .2, 8, { when: p => p.fd > 0 && tem('sext', 'quad', 'cil')(p) }), ...pega(PF, ['qc', 'qcs', 'pes', 'pw', 'ph'])]], ['enc', 'Encaixe', pega(PF, ['enc', 'es', 'ep'])], ['rosca', 'Rosca', pega(PF, ['passo', 'rp', 'ra', 're', 'rs'])]],
   porca: [['corpo', 'Corpo', [...pega(PP, ['d', 's', 'z']).map(f => f.k === 's' ? { ...f, l: 'Largura entre faces' } : f.k === 'z' ? { ...f, l: 'Altura total' } : f), F('h1', 'Altura do sextavado', .5, 60, { when: p => ['auto', 'cega', 'castelo'].includes(p.mp) }), F('dd', 'Diâmetro da calota ou da coroa', 1, 60, { when: p => ['cega', 'castelo'].includes(p.mp) }), F('lf', 'Largura dos rasgos', .3, 10, { when: p => p.mp === 'castelo' }), F('fd', 'Diâmetro da flange', 1, 80, { when: p => p.mp === 'flange' }), F('fe', 'Espessura da borda da flange', .2, 8, { when: p => p.mp === 'flange' }), F('la', 'Largura das asas', 2, 120, { when: p => p.mp === 'borb' }), F('ha', 'Altura das asas', 1, 60, { when: p => p.mp === 'borb' }), F('ga', 'Grossura das asas', .3, 12, { when: p => p.mp === 'borb' })]], ['rosca', 'Rosca', [...pega(PP, ['passo', 'rp', 'ra', 're', 'rs']), PP.find(f => f.k === 'fg')]]],
@@ -102,6 +108,7 @@ export function registra() {
     }
     const b = parts.length > 1 ? X.Man.union(parts) : parts[0], L = p.gv ? letras(p, X, b.boundingBox().max[2]) : null; return L ? b.subtract(X.own(L, .5)) : b;
   });
+  G.registra('tr', 'Peça por trechos', (p, w, X) => monta(p, w, X, G.pedacosDe, letras));
   G.registra('pc', 'Porca', (p, w, X) => {
     const m = p.mp, q = { ...p, fm: m === 'quad' ? 'quad' : m === 'borb' ? 'red' : 'sext', z: ['cega', 'auto'].includes(m) ? Math.min(p.h1, p.z * .95) : p.z }, fura = b => b.subtract(X.own(vasa(X, p.d + p.fg, 0, p.z), .8)); let b = X.porca(q, w);
     if (m === 'flange') b = X.Man.union([b, X.own(fura(flange(p, X, p.s / 2 * 1.02)))]);
