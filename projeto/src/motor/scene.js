@@ -290,7 +290,8 @@ export function photoScene(w, h, exact) {
   if (lights_) { const s = Math.min(1, 1024 / Math.max(w, h)), hw = Math.round(w * s), hh = Math.round(h * s), pr = R.getPixelRatio(), k = document.createElement('canvas'); k.width = hw; k.height = hh; R.setPixelRatio(1); R.setSize(hw, hh, false); const cc = R.getClearColor(new THREE.Color()), ca = R.getClearAlpha(); R.setClearColor(0, 1); R.clear(); halo(cam); k.getContext('2d').drawImage(R.domElement, 0, 0); R.setClearColor(cc, ca); R.setPixelRatio(pr); o.halo = k; }
   im.forEach(q => { q.visible = true; }); cam.position.copy(pos); orbit.target.copy(tg); cam.fov = FOV; resize(); orbit.update(); redraw(); return o;
 }
-export function snapshot(size, transparent, ratio, exact) {
+/** cru = devolve o canvas em vez do PNG, na hora. */
+export function snapshot(size, transparent, ratio, exact, cru) {
   if (cn && touchd) { touchd = false; cena.contact(world, cn.sh); } // BoltMaker: sem isto a sombra de contato era a da posição anterior
   const rv = refG.visible; refG.visible = false; if (over) over.visible = false; if (marcos) marcos.visible = false; const keep = [selBox.visible, ghost.visible, holeMark.visible, gizmo.getHelper().visible, grid?.visible, scene.background], asp = ratio || W / H, w = asp >= 1 ? size : Math.round(size * asp), h = asp >= 1 ? Math.round(size / asp) : size;
   selBox.visible = ghost.visible = holeMark.visible = gizmo.getHelper().visible = false; if (grid) grid.visible = false; const fv = floor.visible; if (transparent && cn && !bs) { cena.show(false); floor.visible = true; if (hasPool()) poolOn(true); }
@@ -301,10 +302,10 @@ export function snapshot(size, transparent, ratio, exact) {
   if (!transparent) out = grab()[0];
   else { // vidro e sombra saem certos comparando a cena sobre preto e sobre branco
     const pickD = lights_ ? Math.min : Math.max; scene.background = new THREE.Color('#000'); const [k, x] = grab(), A = x.getImageData(0, 0, w, h), a = A.data; scene.background = new THREE.Color('#fff'); const z = grab()[1].getImageData(0, 0, w, h).data;
-    for (let i = 0; i < a.length; i += 4) { const al = 255 - Math.min(255, Math.max(0, pickD(z[i] - a[i], z[i + 1] - a[i + 1], z[i + 2] - a[i + 2]))); a[i + 3] = al; if (al) for (let j = 0; j < 3; j++) a[i + j] = a[i + j] * 255 / al; }
+    for (let i = 0; i < a.length; i += 4) { const al = 255 - Math.min(255, Math.max(0, pickD(z[i] - a[i], z[i + 1] - a[i + 1], z[i + 2] - a[i + 2]))); if (cru && al < 5) { a[i + 3] = 0; continue; } a[i + 3] = al; if (al) for (let j = 0; j < 3; j++) a[i + j] = a[i + j] * 255 / al; }
     x.putImageData(A, 0, 0); out = k;
   }
-  const url = out.toDataURL('image/png');
+  const url = cru ? out : out.toDataURL('image/png');
   refG.visible = rv; if (over) over.visible = true; if (marcos) marcos.visible = true; [selBox.visible, ghost.visible, holeMark.visible] = keep; gizmo.getHelper().visible = keep[3]; if (grid) grid.visible = keep[4]; scene.background = keep[5]; im.forEach(o => { o.visible = true; }); if (transparent && cn && !bs) { cena.show(true); floor.visible = fv; if (cena.bench) poolOn(false); }
   cam.position.copy(pos); cam.fov = FOV; R.setPixelRatio(pr); resize(); orbit.update(); need = true; tick(); return url;
 }

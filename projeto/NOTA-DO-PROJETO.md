@@ -8,7 +8,7 @@ Aplicativo web (PWA) em português que cria **parafusos, porcas e arruelas em 3D
 
 Nasceu do ProductMaker (modelador 3D do mesmo dono, repositório `fabiocabel-afk/product-maker`), que segue em outra conversa. Os dois são **independentes**: o motor foi copiado, e mudar um não muda o outro. Não altere o repositório do ProductMaker a partir daqui.
 
-Versão atual: 1.8.0 (01/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
+Versão atual: 1.9.0 (01/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
 
 ## O que o dono pediu, nas palavras do pedido
 
@@ -26,12 +26,14 @@ Versão atual: 1.8.0 (01/01/2027). "BoltMaker" é um nome provisório: para troc
 2. Feito na 1.2.0: **montagem por trechos** (aba Especiais). Falta trocar as medidas provisórias do pino esférico, do soquete e da haste pelas reais. Ainda não há peças dobradas (gancho, grampo em U), ponta de broca nos trechos, nem raio de concordância entre trechos.
 3. Feito na 1.5.0: exemplos fixos e projetos, botão Outro modelo, nome sugerido pelas escolhas e nome próprio para acabamento.
    Feito na 1.7.0: construção por etapas com a grade; cavidades, furos e gravação livre em qualquer peça. Falta: gravação em cabeça abaulada, esférica ou na lateral (a letra precisa seguir a curva); raio de concordância entre trechos.
-4. Ficha técnica completa e PDF para a produção. A folha com vistas, corte, detalhe da rosca e legenda já existe em `src/folha.js` e serve de base. Tolerâncias: quem define é a fábrica.
-5. Catálogo em PDF, com escolha e ordem dos itens, neste mesmo app.
+4. Desenho técnico em PDF: **feito na 1.9.0** (`src/tecnico.js`). O dono pediu visual bem moderno, nada de moldura e legenda antigas: não voltar a isso. Tolerâncias: quem define é a fábrica.
+5. Catálogo em PDF: **feito na 1.9.0** (`src/catalogo.js`), com escolha, ordem e três tamanhos de página. Falta ver o app antigo dele para comparar.
 6. **Receber o catálogo antigo**: ver o formato, decidir entre importar os itens ou integrar. O caminho de entrada de dados é `limpa()` em `src/main.js`; cada item precisa pelo menos de `mod`, `bit` e `p.l`.
 7. Ideias ainda não pedidas: gerar as imagens de várias peças de uma vez, vídeo girando (o ProductMaker já tem), rosca fina, quinas gastas.
 
 Regras da 1.7.0:
+- **Foto de outra peça nos PDFs**: `fotoPdf()` troca `q` e devolve na mesma volta do código, sem `await` no meio. Não pôr `await` ali: o salvamento automático poderia gravar a peça errada. As fotos dos PDFs saem sem marcas de uso e com a luz Estúdio claro, para o catálogo ficar parelho.
+- **Dados da empresa** ficam em `localStorage` (`boltmaker-empresa`) e vão junto no arquivo do catálogo. Ordem e escolha do PDF: `boltmaker-catpdf`.
 - **Medidas abre na lista das partes** (refeito na 1.8.0, o dono não gostou das etapas em faixa): `partesL()`, `lista()`, `navega()` em `main.js`. Cada linha tem o nome e, pequeno, em uma linha só com reticências, o que já foi escolhido; parte que ainda não existe aparece tracejada com um mais. O voltar do celular volta para a lista.
 - **O papel de cada parte** (cabeça, flange, pescoço, corpo, rosca, ponta) vem de `papeis()` em `trechos.js`: o que está no topo é a cabeça. Parte nova entra por `lugar()`, sempre na ordem da cabeça para a ponta, nunca no fim da fila; `pa` guarda o que a pessoa disse que ela é. Parafuso comum vira peça por partes quando ganha uma parte a mais (`poeParte()`).
 - **Outro modelo nasce sextavado, com corpo liso e rosca, em cor de metal**, sem herdar o acabamento da peça anterior.
@@ -68,6 +70,9 @@ Na raiz do repositório fica o **site pronto** (o que o GitHub Pages mostra). O 
 | `src/motor/` | cópia do motor do ProductMaker 1.22.0. As mudanças feitas aqui estão marcadas com "BoltMaker" |
 | `src/motor/fundo.js` e `pub/amb-*.webp` | os ambientes (`AMB`), o desfoque e as cores de dia, tarde e noite (`DIA`). Fotos em resolução cheia, sem mesa e sem peça. O dono quer o lugar **reconhecível** por padrão: `d` é o desfoque de partida (0 a 100) de cada ambiente, e a barra fica na aba Ambiente. Ambiente novo: arquivo em `pub/`, linha em `AMB` e nome na lista de `src/sw.js` |
 | `src/folha.js` | folha de projeto em tamanho de verdade (A4; A3 ou maior em peça comprida), uma só, com a ponta levantada. Nunca encolhe: em base pequena não aparece (`mede()` em `cena.js`) |
+| `src/pdf.js` | gerador de PDF próprio, sem biblioteca: folha em mm com texto, traço e foto, que vira arquivo (`pdf()`) ou prévia (`tela()`). A fonte vai dentro (`pub/barlow-*.ttf`, tirada das woff2; se trocar uma, trocar a outra) |
+| `src/tecnico.js` | desenho técnico em PDF, A4 ou A3: foto, medidas, vista de lado com cotas, cabeça, corte, rosca de perto, dados para preencher. Escalas só as de `ESC`. O que não cabe vai para a folha 2 |
+| `src/catalogo.js` | catálogo em PDF: capa, índice com links, páginas por tipo, contracapa |
 | `src/motor/vitrine.js` | balcão de vidro: peças simples em 3D embaixo, espelho da peça no vidro. Em base redonda ou retangular vira só uma placa de vidro |
 | `pub/` | ícones, fontes, prévia e `modelos.webp` (miniaturas dos modelos, na ordem de `MOD`) |
 
@@ -93,7 +98,7 @@ bash testes/tudo.sh       # precisa do Chrome (variável CHROME para outro camin
 
 `node testes/olho.mjs pasta lista.json` gera imagens de conferência (peça, ângulo, cenário).
 
-Testado na entrega da 1.8.0: 432 combinações de modelo e medida mais 113 montagens por trechos (2700 verificações), 351 verificações de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
+Testado na entrega da 1.9.0: 432 combinações de modelo e medida mais 125 montagens por trechos (2700 verificações), 370 verificações de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
 
 ## Medidas: o que foi conferido
 

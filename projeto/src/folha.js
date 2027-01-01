@@ -6,7 +6,7 @@ import { desenho, tinta, normaTxt, specs, acabTxt } from './desenho.js';
 import { tabela, medir } from './trechos.js';
 const ESC = [20, 10, 5, 2, 1, .5, .2, .1, .05, .02, .01], nomeE = e => e >= 1 ? `${fmt(e)}:1` : `1:${fmt(1 / e)}`;
 /** Onde tem rosca: raio, altura do meio, passo e de que lado fica o metal (1 = por fora, como no parafuso). */
-function rosca(q) {
+export function rosca(q) {
   const p = q.p; if (q.t === 'parafuso') return p.lr > p.passo * 3 ? { r: p.d / 2, z: -p.l + Math.min(p.lr, p.l) / 2, passo: p.passo, h: p.rp } : null;
   if (q.t === 'porca') return { r: p.d / 2, z: null, passo: p.passo, h: p.passo * .6 };
   if (q.t === 'especial') { const M = medir(p.tr), i = p.tr.findIndex(n => n.k === 'rosca' && n.l > n.passo * 3), t = p.tr[i]; return i < 0 ? null : { r: t.d / 2, z: (M[i].z0 + M[i].z1) / 2, passo: t.passo, h: t.h }; } return null;
