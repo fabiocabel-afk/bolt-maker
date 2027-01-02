@@ -10,10 +10,12 @@ export const ACAB = {
 export const POSES = { parafuso: { deit: 'Deitado', baixo: 'Em pé, ponta para cima', cima: 'Em pé, cabeça em cima' }, porca: { deit: 'Deitada', pe: 'Em pé' }, arruela: { deit: 'Deitada', pe: 'Em pé' } };
 /** Ângulos do catálogo: nome, apoio, giro e altura da câmera. */
 export const ANG = {
-  parafuso: { persp: ['Perspectiva', 'deit', 28, 26], perfil: ['Perfil', 'deit', 0, 0], cabeca: ['Cabeça', 'cima', 0, 89.95], tcab: ['Cabeça em destaque', 'deit', -52, 24], tponta: ['Ponta em destaque', 'deit', 52, 24], pe: ['Em pé', 'baixo', 30, 16], pecab: ['Em pé, vista de cima', 'cima', 30, 42], ponta: ['Ponta de frente', 'baixo', 0, 89.95] },
+  parafuso: { persp: ['Perspectiva', 'deit', 28, 26], perfil: ['Perfil', 'deit', 0, 0], cabeca: ['Topo', 'cima', 0, 89.95], tcab: ['Cabeça em destaque', 'deit', -52, 24], tponta: ['Ponta em destaque', 'deit', 52, 24], pe: ['Em pé', 'baixo', 30, 16], pecab: ['Em pé, vista de cima', 'cima', 30, 42], ponta: ['Ponta de frente', 'baixo', 0, 89.95] },
   porca: { persp: ['Perspectiva', 'deit', 30, 34], topo: ['Topo', 'deit', 0, 89.95], perfil: ['Perfil', 'deit', 0, 0], lado: ['Perfil da quina', 'deit', 90, 0], pe: ['Em pé', 'pe', 28, 14], frente: ['Em pé, de frente', 'pe', 0, 0] }
 };
-ANG.arruela = ANG.porca; POSES.especial = POSES.parafuso; ANG.especial = { persp: ANG.parafuso.persp, perfil: ANG.parafuso.perfil, cima: ['Vista de cima', 'deit', 0, 89.95], ...ANG.parafuso, pe: ['Em pé', 'cima', 30, 16] };
+ANG.arruela = ANG.porca; POSES.especial = POSES.parafuso; ANG.especial = { ...ANG.parafuso, pe: ['Em pé', 'cima', 30, 16] };
+/** As três fotos do catálogo: três faces, lado e topo. No topo, o parafuso fica em pé, para a cabeça aparecer de frente. */
+export const TRES = { parafuso: ['persp', 'perfil', 'cabeca'], especial: ['persp', 'perfil', 'cabeca'], porca: ['persp', 'perfil', 'topo'], arruela: ['persp', 'perfil', 'topo'] };
 const TIPO = { parafuso: 'pf', porca: 'pc', arruela: 'ar', especial: 'tr' }, rad = Math.PI / 180, NYLON = { m: 'pace', c: '#e9e4d6', b: 45 };
 export const podeKit = q => q.t === 'parafuso' && ['mm', 'un'].includes(acha(q.mod, q.bit)?.fx) && !['prisio'].includes(q.mod);
 /** Cabeça de topo plano, com sobra em volta do que já estiver aberto nela. */

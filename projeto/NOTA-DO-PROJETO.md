@@ -8,7 +8,7 @@ Aplicativo web (PWA) em português que cria **parafusos, porcas e arruelas em 3D
 
 Nasceu do ProductMaker (modelador 3D do mesmo dono, repositório `fabiocabel-afk/product-maker`), que segue em outra conversa. Os dois são **independentes**: o motor foi copiado, e mudar um não muda o outro. Não altere o repositório do ProductMaker a partir daqui.
 
-Versão atual: 1.12.1 (01/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
+Versão atual: 1.13.0 (02/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
 
 ## O que o dono pediu, nas palavras do pedido
 
@@ -34,6 +34,9 @@ Versão atual: 1.12.1 (01/01/2027). "BoltMaker" é um nome provisório: para tro
 Regras da 1.7.0:
 - **Foto de outra peça nos PDFs**: `fotoPdf()` troca `q` e devolve na mesma volta do código, sem `await` no meio. Não pôr `await` ali: o salvamento automático poderia gravar a peça errada. As fotos dos PDFs saem sem marcas de uso e com a luz Estúdio claro, para o catálogo ficar parelho.
 - **Dados da empresa** ficam em `localStorage` (`boltmaker-empresa`) e vão junto no arquivo do catálogo. Ordem e escolha do PDF: `boltmaker-catpdf`.
+- **Catálogo com 3 fotos e cenário** (1.13.0): `TRES` em `montar.js` diz os três ângulos de cada tipo (três faces, lado, topo). No topo, parafuso e peça especial ficam EM PÉ (`cabeca`, apoio `cima`): deitados, a vista de cima mostra o lado outra vez. O ângulo antigo `cima` da peça especial saiu. `catalogo.js`: 2 por página é a ficha técnica (painel escuro com as fotos à esquerda), inspirada no catálogo antigo dele. `tira()` faz a foto (com `cen` sai com o cenário; sem, transparente) e `sobreCor()` monta. Cenário em `cp.cen` (todas) e `cp.cens` (por peça); não muda o cenário salvo nas peças.
+- **Cores da empresa** (1.13.0): `src/paleta.js` tira as cores do logo; `emp.cor` principal, `emp.cor2` destaque, `emp.cor3` painel (vazias = automáticas), `emp.pal` cores do logo, `emp.mao` = a pessoa escolheu à mão (logo novo não troca). `previa()` usa o mesmo código do PDF, com as fotos guardadas.
+- **Catálogo antigo** (`fabiocabel-afk/catalogo-tecnico`): fotos e medidas eram de demonstração, feitas por IA. Não são dados reais; não importar.
 - **Exemplos** (1.12.0): `src/exemplos.js` tem 84, cada um com medida, comprimento e acabamento próprios; `MOD` ficou só como modelo de medidas. Um exemplo nunca herda nada da peça aberta, só o cenário (o dono reclamou de todos ficarem com o material da última peça). Proporção pedida: porcas = 2 × arruelas, parafusos = 2 × porcas. Ao mexer na lista, refazer as miniaturas: `node build.mjs && node testes/artes.mjs modelos && node build.mjs`.
 - **Ver, editar e salvar** (1.11.0, pedido do dono: o salvamento automático dava a impressão de não estar trabalhando em um projeto). `meta.ed` = modo editar. No modo ver só existem Modelo, Ficha, Cenário e Imagens. Editar escreve num rascunho (`DB.ras`, outro banco, `boltmaker-rascunhos`), nunca na peça salva; só `efetiva()` grava a peça, relê, confere e então apaga o rascunho. Antes de trocar de peça por um toque da pessoa, chamar `larga()`; `troca()` sozinha não pergunta, mas o rascunho fica em Não terminadas. Cenário, posição e giro não contam como mudança. Não soltar nenhuma dessas regras: perder trabalho é o pior erro possível aqui.
 - **ID das peças** (1.11.0): `src/codigo.js`. Começo por tipo, letra do formato, medida opcional e número em sequência por começo; a empresa muda tudo em Padrão dos IDs, ou copia de um ID que já usa. Guardado em `boltmaker-ids` e no arquivo do catálogo. ID já dado nunca muda sozinho.
@@ -104,7 +107,7 @@ bash testes/tudo.sh       # precisa do Chrome (variável CHROME para outro camin
 
 `node testes/olho.mjs pasta lista.json` gera imagens de conferência (peça, ângulo, cenário).
 
-Testado na entrega da 1.12.0: 432 combinações de modelo e medida mais 622 montagens por trechos (3580 verificações), 396 verificações na tela e 45 em `testes/salvar.mjs` de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
+Testado na 1.13.0: 407 verificações na tela e 45 em salvar.mjs. Na 1.12.0: 432 combinações de modelo e medida mais 622 montagens por trechos (3580 verificações), 396 verificações na tela e 45 em `testes/salvar.mjs` de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
 
 ## Medidas: o que foi conferido
 
