@@ -52,7 +52,7 @@ export const MOD = {
   a6796: { t: 'arruela', n: 'Cônica, prato', no: 'DIN 6796', fx: { mm: 'din6796' }, m: x => ({ ma: 'prato', di: x.di, de: x.de, h: x.h, ho: x.ho }), ic: 'aprato' },
   a436: { t: 'arruela', n: 'Quadrada', no: 'DIN 436', fx: { mm: 'din436' }, m: x => ({ ma: 'quad', di: x.di, de: x.de, h: x.h }), ic: 'aquad' },
   ...Object.fromEntries(Object.entries(ESP).map(([k, e]) => [k, { t: 'especial', so: 1, no: 'Peça por trechos', fx: {}, ...e }])),
-  // peças simples do botão Outro modelo; ficam fora da lista de exemplos (ge) e no fim, para não mexer na ordem das miniaturas
+  // peças simples do botão Novo modelo; ficam fora da lista de exemplos (ge) e no fim, para não mexer na ordem das miniaturas
   gPf: { t: 'parafuso', ge: 1, n: 'Próprio', no: 'Peça própria', nu: 'Peça própria', fx: { mm: null, un: null }, m: (_, d) => ({ ge: 1, cab: 'sext', hs: inteiro(d * 1.6), hk: inteiro(d * .66) }), lp: 5, par: 1, ic: 'sext' },
   gPc: { t: 'porca', ge: 1, n: 'Própria', no: 'Peça própria', nu: 'Peça própria', fx: { mm: null, un: null }, m: (_, d) => ({ ge: 1, mp: 'sext', s: inteiro(d * 1.6), z: inteiro(d * .8) }), ic: 'porca' },
   gAr: { t: 'arruela', ge: 1, n: 'Própria', no: 'Peça própria', nu: 'Peça própria', fx: { mm: null, un: null }, m: (_, d) => ({ ge: 1, ma: 'lisa', di: inteiro(d * 1.06 + .1), de: inteiro(d * 2), h: inteiro(Math.max(.5, d * .18)) }), ic: 'arruela' }

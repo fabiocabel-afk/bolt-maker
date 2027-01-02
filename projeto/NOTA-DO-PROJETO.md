@@ -8,7 +8,7 @@ Aplicativo web (PWA) em português que cria **parafusos, porcas e arruelas em 3D
 
 Nasceu do ProductMaker (modelador 3D do mesmo dono, repositório `fabiocabel-afk/product-maker`), que segue em outra conversa. Os dois são **independentes**: o motor foi copiado, e mudar um não muda o outro. Não altere o repositório do ProductMaker a partir daqui.
 
-Versão atual: 1.12.0 (01/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
+Versão atual: 1.12.1 (01/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
 
 ## O que o dono pediu, nas palavras do pedido
 
@@ -24,7 +24,7 @@ Versão atual: 1.12.0 (01/01/2027). "BoltMaker" é um nome provisório: para tro
 
 1. Feito na 1.1.0 e na 1.3.0: nove ambientes em foto (imagens de IA que ele mandou), superfícies que combinam, fundo infinito com qualquer superfície, balcão de vidro e folha de projeto com o desenho da peça. Ideias deixadas de fora: lápis, caneta e objetos em volta; quinas gastas; trocar por fotos reais.
 2. Feito na 1.2.0: **montagem por trechos** (aba Especiais). Falta trocar as medidas provisórias do pino esférico, do soquete e da haste pelas reais. Ainda não há peças dobradas (gancho, grampo em U), ponta de broca nos trechos, nem raio de concordância entre trechos.
-3. Feito na 1.5.0: exemplos fixos e projetos, botão Outro modelo, nome sugerido pelas escolhas e nome próprio para acabamento.
+3. Feito na 1.5.0: exemplos fixos e projetos, botão Novo modelo, nome sugerido pelas escolhas e nome próprio para acabamento.
    Feito na 1.7.0: construção por etapas com a grade; cavidades, furos e gravação livre em qualquer peça. Falta: gravação em cabeça abaulada, esférica ou na lateral (a letra precisa seguir a curva); raio de concordância entre trechos.
 4. Desenho técnico em PDF: **feito na 1.9.0** (`src/tecnico.js`). O dono pediu visual bem moderno, nada de moldura e legenda antigas: não voltar a isso. Tolerâncias: quem define é a fábrica.
 5. Catálogo em PDF: **feito na 1.9.0** (`src/catalogo.js`), com escolha, ordem e três tamanhos de página. Falta ver o app antigo dele para comparar.
@@ -42,12 +42,12 @@ Regras da 1.7.0:
 - **Texto gravado** (1.10.0): `contaGrav()` é a única conta de tamanho; a tela e o sólido usam a mesma. Regra do dono: o número manda, letra maior no número é letra maior na peça, e a barra para no que cabe.
 - **Medidas abre na lista das partes** (refeito na 1.8.0, o dono não gostou das etapas em faixa): `partesL()`, `lista()`, `navega()` em `main.js`. Cada linha tem o nome e, pequeno, em uma linha só com reticências, o que já foi escolhido; parte que ainda não existe aparece tracejada com um mais. O voltar do celular volta para a lista.
 - **O papel de cada parte** (cabeça, flange, pescoço, corpo, rosca, ponta) vem de `papeis()` em `trechos.js`: o que está no topo é a cabeça. Parte nova entra por `lugar()`, sempre na ordem da cabeça para a ponta, nunca no fim da fila; `pa` guarda o que a pessoa disse que ela é. Parafuso comum vira peça por partes quando ganha uma parte a mais (`poeParte()`).
-- **Outro modelo nasce sextavado, com corpo liso e rosca, em cor de metal**, sem herdar o acabamento da peça anterior.
+- **Novo modelo nasce sextavado, com corpo liso e rosca, em cor de metal**, sem herdar o acabamento da peça anterior.
 - **Área de construção** (`obra`, `poeObra()`): Medidas abre numa grade, sem cenário (`S.setCena(null)`), e dá para olhar por baixo. O botão no título troca para o cenário e o app lembra. Nas outras abas, o cenário volta.
 - **Furos** ficam em `q.p.fu` em qualquer tipo de peça (`FUR`, `corta()`, `fura()` em `trechos.js`); `corpoDe()` dá o contorno da peça comum. A chave só existe quando há furo.
 - **Gravação** em `q.marca` (`limpaGrav()`, `letras()` em `pecas.js`): arco, círculo, linha ou cruz, cavada ou em relevo. `vao()` diz o raio já aberto no topo; o texto fica em volta.
 
-Regras da 1.5.0: o app é para **qualquer empresa**, não só a do cunhado, e deve deixar criar peças que ainda não existem. Os exemplos moram no código (`src/exemplos.js`), nunca no banco: `meta.ex` marca um exemplo aberto e `meta.exk` diz qual. Tudo o que está no banco é projeto da pessoa. `gPf`, `gPc`, `gAr` e `tZero` são as peças simples de Outro modelo; `gPf`/`gPc`/`gAr` ficam no fim de `MOD` e fora das miniaturas. `nomeAuto()` monta o nome; `sugere()` evita dois iguais.
+Regras da 1.5.0: o app é para **qualquer empresa**, não só a do cunhado, e deve deixar criar peças que ainda não existem. Os exemplos moram no código (`src/exemplos.js`), nunca no banco: `meta.ex` marca um exemplo aberto e `meta.exk` diz qual. Tudo o que está no banco é projeto da pessoa. `gPf`, `gPc`, `gAr` e `tZero` são as peças simples de Novo modelo; `gPf`/`gPc`/`gAr` ficam no fim de `MOD` e fora das miniaturas. `nomeAuto()` monta o nome; `sugere()` evita dois iguais.
 
 Regras da 1.4.1: o desfoque é gosto da pessoa (`desf` em `main.js`): com "Abrir no desfoque sugerido" marcado, cada ambiente traz o seu; mexer na barra desmarca e o número passa a valer em todos. `q.gira` (-180 a 180) gira a peça em volta dela mesma, sem levantar da mesa, e vale em todos os ângulos.
 
@@ -104,7 +104,7 @@ bash testes/tudo.sh       # precisa do Chrome (variável CHROME para outro camin
 
 `node testes/olho.mjs pasta lista.json` gera imagens de conferência (peça, ângulo, cenário).
 
-Testado na entrega da 1.12.0: 432 combinações de modelo e medida mais 622 montagens por trechos (3580 verificações), 396 verificações na tela e 43 em `testes/salvar.mjs` de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
+Testado na entrega da 1.12.0: 432 combinações de modelo e medida mais 622 montagens por trechos (3580 verificações), 396 verificações na tela e 45 em `testes/salvar.mjs` de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
 
 ## Medidas: o que foi conferido
 
