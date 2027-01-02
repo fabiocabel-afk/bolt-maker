@@ -1,4 +1,4 @@
-const CACHE = 'boltmaker-1.11.0';
+const CACHE = 'boltmaker-1.12.0';
 const FILES = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'modelos.webp', ...['almox', 'rustico', 'usinagem', 'montadora', 'obra', 'projeto', 'reuniao', 'ferramentas', 'parafusos'].map(a => `amb-${a}.webp`), 'icon-192.png', 'icon-512.png', 'icon-mask.png', 'barlow-latin-500-normal.woff2', 'barlow-latin-600-normal.woff2', 'barlow-latin-700-normal.woff2', 'barlow-500.ttf', 'barlow-600.ttf', 'barlow-700.ttf'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('boltmaker-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));

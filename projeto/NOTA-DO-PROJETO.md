@@ -8,7 +8,7 @@ Aplicativo web (PWA) em português que cria **parafusos, porcas e arruelas em 3D
 
 Nasceu do ProductMaker (modelador 3D do mesmo dono, repositório `fabiocabel-afk/product-maker`), que segue em outra conversa. Os dois são **independentes**: o motor foi copiado, e mudar um não muda o outro. Não altere o repositório do ProductMaker a partir daqui.
 
-Versão atual: 1.11.0 (01/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
+Versão atual: 1.12.0 (01/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
 
 ## O que o dono pediu, nas palavras do pedido
 
@@ -34,6 +34,7 @@ Versão atual: 1.11.0 (01/01/2027). "BoltMaker" é um nome provisório: para tro
 Regras da 1.7.0:
 - **Foto de outra peça nos PDFs**: `fotoPdf()` troca `q` e devolve na mesma volta do código, sem `await` no meio. Não pôr `await` ali: o salvamento automático poderia gravar a peça errada. As fotos dos PDFs saem sem marcas de uso e com a luz Estúdio claro, para o catálogo ficar parelho.
 - **Dados da empresa** ficam em `localStorage` (`boltmaker-empresa`) e vão junto no arquivo do catálogo. Ordem e escolha do PDF: `boltmaker-catpdf`.
+- **Exemplos** (1.12.0): `src/exemplos.js` tem 84, cada um com medida, comprimento e acabamento próprios; `MOD` ficou só como modelo de medidas. Um exemplo nunca herda nada da peça aberta, só o cenário (o dono reclamou de todos ficarem com o material da última peça). Proporção pedida: porcas = 2 × arruelas, parafusos = 2 × porcas. Ao mexer na lista, refazer as miniaturas: `node build.mjs && node testes/artes.mjs modelos && node build.mjs`.
 - **Ver, editar e salvar** (1.11.0, pedido do dono: o salvamento automático dava a impressão de não estar trabalhando em um projeto). `meta.ed` = modo editar. No modo ver só existem Modelo, Ficha, Cenário e Imagens. Editar escreve num rascunho (`DB.ras`, outro banco, `boltmaker-rascunhos`), nunca na peça salva; só `efetiva()` grava a peça, relê, confere e então apaga o rascunho. Antes de trocar de peça por um toque da pessoa, chamar `larga()`; `troca()` sozinha não pergunta, mas o rascunho fica em Não terminadas. Cenário, posição e giro não contam como mudança. Não soltar nenhuma dessas regras: perder trabalho é o pior erro possível aqui.
 - **ID das peças** (1.11.0): `src/codigo.js`. Começo por tipo, letra do formato, medida opcional e número em sequência por começo; a empresa muda tudo em Padrão dos IDs, ou copia de um ID que já usa. Guardado em `boltmaker-ids` e no arquivo do catálogo. ID já dado nunca muda sozinho.
 - **Ordem das partes** (1.10.0): cabeça sempre no topo, ponta sempre no fim, pescoço nunca passa do corpo (`podeTrocar()`). O dono reclamou de o pescoço subir e a peça ficar "sem cabeça": não soltar isso.
@@ -46,7 +47,7 @@ Regras da 1.7.0:
 - **Furos** ficam em `q.p.fu` em qualquer tipo de peça (`FUR`, `corta()`, `fura()` em `trechos.js`); `corpoDe()` dá o contorno da peça comum. A chave só existe quando há furo.
 - **Gravação** em `q.marca` (`limpaGrav()`, `letras()` em `pecas.js`): arco, círculo, linha ou cruz, cavada ou em relevo. `vao()` diz o raio já aberto no topo; o texto fica em volta.
 
-Regras da 1.5.0: o app é para **qualquer empresa**, não só a do cunhado, e deve deixar criar peças que ainda não existem. Os exemplos moram no código (`MOD` sem `ge`), nunca no banco: `meta.ex` marca um exemplo aberto, e qualquer mudança fora cenário e posição chama `viraProjeto()`. Tudo o que está no banco é projeto da pessoa. `gPf`, `gPc`, `gAr` e `tZero` são as peças simples de Outro modelo; `gPf`/`gPc`/`gAr` ficam no fim de `MOD` e fora das miniaturas. `nomeAuto()` monta o nome; `sugere()` evita dois iguais.
+Regras da 1.5.0: o app é para **qualquer empresa**, não só a do cunhado, e deve deixar criar peças que ainda não existem. Os exemplos moram no código (`src/exemplos.js`), nunca no banco: `meta.ex` marca um exemplo aberto e `meta.exk` diz qual. Tudo o que está no banco é projeto da pessoa. `gPf`, `gPc`, `gAr` e `tZero` são as peças simples de Outro modelo; `gPf`/`gPc`/`gAr` ficam no fim de `MOD` e fora das miniaturas. `nomeAuto()` monta o nome; `sugere()` evita dois iguais.
 
 Regras da 1.4.1: o desfoque é gosto da pessoa (`desf` em `main.js`): com "Abrir no desfoque sugerido" marcado, cada ambiente traz o seu; mexer na barra desmarca e o número passa a valer em todos. `q.gira` (-180 a 180) gira a peça em volta dela mesma, sem levantar da mesa, e vale em todos os ângulos.
 
@@ -79,7 +80,7 @@ Na raiz do repositório fica o **site pronto** (o que o GitHub Pages mostra). O 
 | `src/tecnico.js` | desenho técnico em PDF, A4 ou A3: foto, medidas, vista de lado com cotas, cabeça, corte, rosca de perto, dados para preencher. Escalas só as de `ESC`. O que não cabe vai para a folha 2 |
 | `src/catalogo.js` | catálogo em PDF: capa, índice com links, páginas por tipo, contracapa |
 | `src/motor/vitrine.js` | balcão de vidro: peças simples em 3D embaixo, espelho da peça no vidro. Em base redonda ou retangular vira só uma placa de vidro |
-| `pub/` | ícones, fontes, prévia e `modelos.webp` (miniaturas dos modelos, na ordem de `MOD`) |
+| `pub/` | ícones, fontes, prévia e `modelos.webp` (miniaturas dos exemplos, na ordem de `EX`) |
 
 ## Como a peça é guardada
 
@@ -103,7 +104,7 @@ bash testes/tudo.sh       # precisa do Chrome (variável CHROME para outro camin
 
 `node testes/olho.mjs pasta lista.json` gera imagens de conferência (peça, ângulo, cenário).
 
-Testado na entrega da 1.11.0: 432 combinações de modelo e medida mais 622 montagens por trechos (3580 verificações), 396 verificações na tela e 40 em `testes/salvar.mjs` de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
+Testado na entrega da 1.12.0: 432 combinações de modelo e medida mais 622 montagens por trechos (3580 verificações), 396 verificações na tela e 43 em `testes/salvar.mjs` de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
 
 ## Medidas: o que foi conferido
 

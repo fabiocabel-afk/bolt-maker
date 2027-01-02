@@ -167,6 +167,7 @@ export function deParafuso(p) {
 }
 /* ---------- exemplos ---------- */
 const T = (k, o) => ({ ...novoTrecho(k, 10), ...o }), U = (k, o) => ({ ...novoFuro(k, 10), ...o }), M16 = { d: 16, d2: 16, passo: 2, h: 1.23, c: 1.3 }, foto = 'Medidas provisórias, tiradas da foto';
+const R = (d, P, l) => T('rosca', { d, d2: d, passo: P, h: r2(.6134 * P), l, c: r2(.65 * P) });
 export const ESP = {
   tPino: { n: 'Pino esférico', ac: 'ox', ob: foto, p: { tr: [T('esf', { d: 25, ct: 1 }), T('cil', { d: 15, l: 4 }), T('sext', { s: 27, l: 20, q: 'dois' }), T('cil', { d: 15.5, l: 6 }), T('rosca', { ...M16, l: 26 })], fu: [] } },
   tSoq: { n: 'Soquete esférico', ac: 'ox', ob: foto, p: { tr: [T('esf', { d: 36, ct: 0 }), T('cil', { d: 21, l: 2.5 }), T('cil', { d: 24.5, l: 27, q: 'cima', c: 1 }), T('pla', { d: 24.5, s: 20, l: 10.5, q: 'baixo', c: 1 })], fu: [U('lado', { z: 18, d: 25.5, p: 23, fd: 'esf', fa: 29 })] } },
@@ -174,6 +175,14 @@ export const ESP = {
   tPris: { n: 'Prisioneiro', ob: 'Rosca nas duas pontas', p: { tr: [T('rosca', { d: 12, d2: 12, passo: 1.75, h: 1.07, l: 18, q: 'cima', c: 1.1 }), T('cil', { d: 12, l: 32 }), T('rosca', { d: 12, d2: 12, passo: 1.75, h: 1.07, l: 30, q: 'baixo', c: 1.1 })], fu: [] } },
   tOmbro: { n: 'Parafuso de ombro', ob: 'Corpo liso que serve de eixo', p: { tr: [T('cil', { d: 18, l: 9, q: 'cima', c: .7 }), T('cil', { d: 12, l: 30 }), T('cil', { d: 7.8, l: 2 }), T('rosca', { d: 10, d2: 10, passo: 1.5, h: .92, l: 16, c: 1 })], fu: [U('enc', { lado: 'cima', t: 'allen', s: 6, p: 4.5 })] } },
   tOlhal: { n: 'Parafuso olhal', ob: 'Esfera achatada com furo', p: { tr: [T('esf', { d: 30, ct: 0 }), T('rosca', { ...M16, l: 45 })], fu: [U('lado', { z: 15, d: 14, p: 0, fa: 25 })] } },
+  tCone: { n: 'Pino esférico com cone', ob: 'O cone nasce redondo na esfera e termina sextavado', p: { tr: [T('esf', { d: 20, ct: 0, pa: 'cab' }), T('lig', { l: 10, pa: 'lig' }), T('sext', { s: 17, l: 8, q: 'nao', pa: 'pes' }), R(10, 1.5, 32)], fu: [] } },
+  tManip: { n: 'Manípulo estrela', ob: 'Botão para apertar com a mão', p: { tr: [T('cil', { d: 38, l: 13, q: 'dois', qt: 'redonda', c: 1.5 }), T('cil', { d: 16, l: 6 }), R(8, 1.25, 28)], fu: [U('vaz', { lado: 'cima', n: 6, d: 12, r: 21.5, p: 0 })] } },
+  tPux: { n: 'Puxador esférico', ob: 'Bola, garganta curva e base larga', p: { tr: [T('esf', { d: 28, ct: 0, pa: 'cab' }), T('lig', { l: 16, pf: 'sua', ca: 'red', d: 12, cb: 'red', d2: 20, pa: 'lig' }), T('cil', { d: 20, l: 4, q: 'baixo', c: .6 }), R(6, 1, 20)], fu: [] } },
+  tBanjo: { n: 'Parafuso banjo', ob: 'Oco, com furos por onde passa o óleo', p: { tr: [T('sext', { s: 19, l: 9, q: 'cima' }), T('cil', { d: 24, l: 2 }), T('cil', { d: 12, l: 16 }), R(14, 1.5, 14)], fu: [U('eixo', { lado: 'baixo', d: 7, p: 27, fd: 'cone' }), U('lado', { z: 19, d: 5, p: 0 })] } },
+  tBucha: { n: 'Bucha de redução', ob: 'Rosca por fora e por dentro', p: { tr: [T('sext', { s: 24, l: 9, q: 'cima' }), R(20, 1.5, 16)], fu: [U('rosc', { lado: 'cima', d: 12, passo: 1.75, p: 25 })] } },
+  tFuso: { n: 'Fuso trapezoidal', ob: 'Para prensas e morsas, com ponta para rolamento', p: { tr: [T('quad', { s: 11, l: 14, q: 'cima' }), T('cil', { d: 20, l: 5, q: 'dois', c: .8 }), T('rosca', { pf: 'trap', d: 18, d2: 18, l: 80, passo: 4, h: 2, a: 30, q: 'baixo', c: 1.5 }), T('cil', { d: 12, l: 12, q: 'baixo', c: 1 })], fu: [] } },
+  tPe: { n: 'Pé nivelador', ob: 'Base larga, sextavado para regular e rosca', p: { tr: [T('cil', { d: 36, l: 6, q: 'cima', qt: 'redonda', c: 1.5 }), T('cone', { d: 30, d2: 14, l: 7, pf: 'conc' }), T('sext', { s: 14, l: 8, q: 'nao' }), R(10, 1.5, 45)], fu: [] } },
+  tContra: { n: 'Pino com furo para contrapino', ob: 'Cabeça redonda, corpo liso e furo na ponta', p: { tr: [T('cil', { d: 20, l: 5, q: 'cima', c: .8 }), T('cil', { d: 14, l: 55, q: 'baixo', c: 2 })], fu: [U('lado', { z: 53, d: 4, p: 0 })] } },
   tZero: { ge: 2, n: 'Começar do zero', nm: 'Peça especial', ob: 'Cabeça, corpo e rosca para você montar', p: { tr: [T('sext', { s: 16, l: 6.5, q: 'cima' }), T('cil', { d: 10, l: 14 }), T('rosca', { d: 10, d2: 10, passo: 1.5, h: .92, l: 26, c: 1 })], fu: [] } }
 };
 /** Rosca principal, para o nome da peça. */
