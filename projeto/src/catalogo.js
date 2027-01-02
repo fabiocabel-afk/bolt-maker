@@ -13,7 +13,7 @@ export async function catalogo(D, itens, { titulo, frase, emp, lay = '6', foto, 
   const LI = 6.6, linhas = []; S.forEach(([t, L]) => { linhas.push({ t, n: L.length }); L.forEach(q => linhas.push({ q })); }); const ind = [[]]; let yi = 52; for (let i = 0; i < linhas.length; i++) { const a = linhas[i], h = a.t ? 15 : LI; if (yi + h + (a.t ? LI : 0) > H - 22) { ind.push([]); yi = 30; } ind[ind.length - 1].push([a, yi]); yi += h; } const gi = ind.map(() => D.pagina(W, H));
   const roda = (g, n) => { g.tx(emp.nome || titulo, MG, H - 10, { s: 7.5, c: CINZA, lim: 120 }); g.tx(String(n), W - MG, H - 10, { s: 9, p: 700, c: forte, al: 'dir' }); }, topo = (g, t) => { g.tx(secao(t), MG, 21, { s: 20, p: 700, c: forte }); logoEm(g, emp, W - MG - 40, 11, 40, 11); };
   const pecaFoto = async (g, q, x, y, w, h, o = {}) => { let c; try { c = foto(q, w, h, o.cor || leve, o); } catch (e) { console.error(e); ruins.push(q.nome); return false; } g.img(await D.foto(c, .86), x, y, w, h, { cobre: 1, r: o.r || 0 }); return true; };
-  const ids = q => [q.cod && `Código ${q.cod}`, q.t === 'especial' ? 'Peça especial' : normaTxt(q)].filter(Boolean).join('   ·   ');
+  const ids = q => [q.cod && `ID ${q.cod}`, q.t === 'especial' ? 'Peça especial' : normaTxt(q)].filter(Boolean).join('   ·   ');
   /** O que interessa a quem compra; o resto fica no desenho técnico. */
   const dados = q => q.t === 'especial' ? [...extra(q), ...medidasDe(q, false)] : [...extra(q), ...specs(q).filter(v => !['Norma', 'Acabamento', 'Material', 'Classe'].includes(v[0]))];
   const extra = q => [['Material', q.ficha?.mat], ['Classe', q.ficha?.classe], ['Acabamento', acabTxt(q)]].filter(v => v[1]);

@@ -8,7 +8,7 @@ Aplicativo web (PWA) em português que cria **parafusos, porcas e arruelas em 3D
 
 Nasceu do ProductMaker (modelador 3D do mesmo dono, repositório `fabiocabel-afk/product-maker`), que segue em outra conversa. Os dois são **independentes**: o motor foi copiado, e mudar um não muda o outro. Não altere o repositório do ProductMaker a partir daqui.
 
-Versão atual: 1.10.0 (01/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
+Versão atual: 1.11.0 (01/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
 
 ## O que o dono pediu, nas palavras do pedido
 
@@ -34,6 +34,8 @@ Versão atual: 1.10.0 (01/01/2027). "BoltMaker" é um nome provisório: para tro
 Regras da 1.7.0:
 - **Foto de outra peça nos PDFs**: `fotoPdf()` troca `q` e devolve na mesma volta do código, sem `await` no meio. Não pôr `await` ali: o salvamento automático poderia gravar a peça errada. As fotos dos PDFs saem sem marcas de uso e com a luz Estúdio claro, para o catálogo ficar parelho.
 - **Dados da empresa** ficam em `localStorage` (`boltmaker-empresa`) e vão junto no arquivo do catálogo. Ordem e escolha do PDF: `boltmaker-catpdf`.
+- **Ver, editar e salvar** (1.11.0, pedido do dono: o salvamento automático dava a impressão de não estar trabalhando em um projeto). `meta.ed` = modo editar. No modo ver só existem Modelo, Ficha, Cenário e Imagens. Editar escreve num rascunho (`DB.ras`, outro banco, `boltmaker-rascunhos`), nunca na peça salva; só `efetiva()` grava a peça, relê, confere e então apaga o rascunho. Antes de trocar de peça por um toque da pessoa, chamar `larga()`; `troca()` sozinha não pergunta, mas o rascunho fica em Não terminadas. Cenário, posição e giro não contam como mudança. Não soltar nenhuma dessas regras: perder trabalho é o pior erro possível aqui.
+- **ID das peças** (1.11.0): `src/codigo.js`. Começo por tipo, letra do formato, medida opcional e número em sequência por começo; a empresa muda tudo em Padrão dos IDs, ou copia de um ID que já usa. Guardado em `boltmaker-ids` e no arquivo do catálogo. ID já dado nunca muda sozinho.
 - **Ordem das partes** (1.10.0): cabeça sempre no topo, ponta sempre no fim, pescoço nunca passa do corpo (`podeTrocar()`). O dono reclamou de o pescoço subir e a peça ficar "sem cabeça": não soltar isso.
 - **Ligação** (1.10.0): papel `lig`, entre a cabeça e o pescoço. A forma `lig` adapta começo e final aos vizinhos (`adapta()`, `passagem()`); o resultado pronto vem em `medir()[i].t`, nunca ler `t.d` direto quando está em automático. No parafuso comum a distância é `hl` e a grossura `hd`.
 - **Texto gravado** (1.10.0): `contaGrav()` é a única conta de tamanho; a tela e o sólido usam a mesma. Regra do dono: o número manda, letra maior no número é letra maior na peça, e a barra para no que cabe.
@@ -101,7 +103,7 @@ bash testes/tudo.sh       # precisa do Chrome (variável CHROME para outro camin
 
 `node testes/olho.mjs pasta lista.json` gera imagens de conferência (peça, ângulo, cenário).
 
-Testado na entrega da 1.10.0: 432 combinações de modelo e medida mais 622 montagens por trechos (3580 verificações), 395 verificações de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
+Testado na entrega da 1.11.0: 432 combinações de modelo e medida mais 622 montagens por trechos (3580 verificações), 396 verificações na tela e 40 em `testes/salvar.mjs` de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
 
 ## Medidas: o que foi conferido
 
