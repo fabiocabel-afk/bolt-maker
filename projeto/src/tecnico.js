@@ -61,8 +61,8 @@ export function cotas(g, cor, s = 8.5) {
 }
 /** Selo redondo: número cheio para partes, letra vazada para furos. */
 export const selo = (g, t, x, y, cor, vaz, r = 2.3) => { g.circ(x, y, r, vaz ? { f: '#ffffff', s: cor, l: .3 } : { f: cor }); g.tx(t, x, y + .98 * r / 2.3, { s: 7.5 * r / 2.3, p: 700, c: vaz ? cor : sobre(cor), al: 'cen' }); };
-const chama = (g, x, y, X, Y, cor) => { g.li(x, y, X, Y, cor, .16); g.circ(X, Y, .42, { f: cor }); };
-const eixo = (g, x, y, X, Y, cor) => g.li(x, y, X, Y, cor, .14, [4, .8, .5, .8]);
+export const chama = (g, x, y, X, Y, cor) => { g.li(x, y, X, Y, cor, .16); g.circ(X, Y, .42, { f: cor }); };
+export const eixo = (g, x, y, X, Y, cor) => g.li(x, y, X, Y, cor, .14, [4, .8, .5, .8]);
 
 /* ---------- desenhos ---------- */
 /** Espaço das cotas em volta da vista de lado e a escala que cabe. */

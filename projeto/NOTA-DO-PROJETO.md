@@ -8,7 +8,7 @@ Aplicativo web (PWA) em português que cria **parafusos, porcas e arruelas em 3D
 
 Nasceu do ProductMaker (modelador 3D do mesmo dono, repositório `fabiocabel-afk/product-maker`), que segue em outra conversa. Os dois são **independentes**: o motor foi copiado, e mudar um não muda o outro. Não altere o repositório do ProductMaker a partir daqui.
 
-Versão atual: 1.13.0 (02/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
+Versão atual: 1.14.0 (02/01/2027). "BoltMaker" é um nome provisório: para trocar, edite `config.json`.
 
 ## O que o dono pediu, nas palavras do pedido
 
@@ -34,6 +34,9 @@ Versão atual: 1.13.0 (02/01/2027). "BoltMaker" é um nome provisório: para tro
 Regras da 1.7.0:
 - **Foto de outra peça nos PDFs**: `fotoPdf()` troca `q` e devolve na mesma volta do código, sem `await` no meio. Não pôr `await` ali: o salvamento automático poderia gravar a peça errada. As fotos dos PDFs saem sem marcas de uso e com a luz Estúdio claro, para o catálogo ficar parelho.
 - **Dados da empresa** ficam em `localStorage` (`boltmaker-empresa`) e vão junto no arquivo do catálogo. Ordem e escolha do PDF: `boltmaker-catpdf`.
+- **Catálogo montado pela pessoa** (1.14.0): três lugares: Exemplos, Meus projetos e Catálogo (abas da tela Peças). `src/cat.js` guarda em `localStorage['boltmaker-catalogo']` `{ v, atual, L: [{ itens: [{ k: 'p'+id | 'e'+exemplo, cod, cen }], lay, med, sel, cen, titulo, frase }] }`, pronto para vários catálogos. Só referência: o PDF usa sempre a última versão SALVA. Toda mudança passa por `mudaC()` (relê, grava, confere). Começa vazio. Exemplo ganha ID no catálogo. A cópia de segurança leva `catalogo` e `chaves` (ids antigos, para religar). Onde a seção de baixo fala em `cp`, `cp.cen` e `cp.cens`, hoje é `CT`.
+- **Páginas do PDF** (1.14.0): `src/paginas.js`, cinco modelos (`LAY`): ficha 2, compacta 5, grade 12, mini 25, tabela 12. `medidasCat()` decide as medidas (principais, todas, escolho). Miniaturas em `pub/paginas.webp`, refeitas por `testes/paginas.mjs`. Sem empresa configurada sai a marca do app, roxo e verde; nunca inventar empresa, nem em exemplos.
+- **Imprimir** (1.14.0): no computador imprime o próprio PDF; no celular, uma imagem por folha (`imprime()`).
 - **Catálogo com 3 fotos e cenário** (1.13.0): `TRES` em `montar.js` diz os três ângulos de cada tipo (três faces, lado, topo). No topo, parafuso e peça especial ficam EM PÉ (`cabeca`, apoio `cima`): deitados, a vista de cima mostra o lado outra vez. O ângulo antigo `cima` da peça especial saiu. `catalogo.js`: 2 por página é a ficha técnica (painel escuro com as fotos à esquerda), inspirada no catálogo antigo dele. `tira()` faz a foto (com `cen` sai com o cenário; sem, transparente) e `sobreCor()` monta. Cenário em `cp.cen` (todas) e `cp.cens` (por peça); não muda o cenário salvo nas peças.
 - **Cores da empresa** (1.13.0): `src/paleta.js` tira as cores do logo; `emp.cor` principal, `emp.cor2` destaque, `emp.cor3` painel (vazias = automáticas), `emp.pal` cores do logo, `emp.mao` = a pessoa escolheu à mão (logo novo não troca). `previa()` usa o mesmo código do PDF, com as fotos guardadas.
 - **Catálogo antigo** (`fabiocabel-afk/catalogo-tecnico`): fotos e medidas eram de demonstração, feitas por IA. Não são dados reais; não importar.
@@ -107,7 +110,7 @@ bash testes/tudo.sh       # precisa do Chrome (variável CHROME para outro camin
 
 `node testes/olho.mjs pasta lista.json` gera imagens de conferência (peça, ângulo, cenário).
 
-Testado na 1.13.0: 407 verificações na tela e 45 em salvar.mjs. Na 1.12.0: 432 combinações de modelo e medida mais 622 montagens por trechos (3580 verificações), 396 verificações na tela e 45 em `testes/salvar.mjs` de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
+Testado na 1.14.0: 411 verificações na tela, 45 em salvar.mjs e 27 em catalogo.mjs. Na 1.12.0: 432 combinações de modelo e medida mais 622 montagens por trechos (3580 verificações), 396 verificações na tela e 45 em `testes/salvar.mjs` de tela em 360 x 780, atualização de versão e abertura sem internet. **Não testado no S24 real.**
 
 ## Medidas: o que foi conferido
 
